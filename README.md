@@ -161,9 +161,12 @@ wrapped form. If no element matches, the component uses its default placement;
 if there’s no submit control, it appends the checkbox to the form. Supply a valid
 CSS selector—invalid syntax can interrupt initialization.
 See the [placement example](https://aarongustafson.github.io/form-saver/demo/#retention-placement).
-Changing the label, placement, or `retain-choice` rebuilds the control and resets
-it to unchecked. Both `retain` and `retain-choice` must be present when the
-control is rendered.
+Changing the label updates its text without replacing the checkbox, clearing
+the user’s choice, or moving focus. Changing placement or `retain-choice`
+still rebuilds the control and resets it to unchecked. The control appears
+when `retain-choice` is present and `retain` names at least one field. Changing
+one nonempty retained-field list to another keeps the choice; removing the
+last name removes the control. Adding names again creates an unchecked control.
 
 ## Attributes
 

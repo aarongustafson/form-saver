@@ -69,7 +69,7 @@
 							"kind": "field",
 							"name": "retainChoiceLabel",
 							"type": { "text": "string | null" },
-							"description": "Plain-text label for the injected retention checkbox.",
+							"description": "Plain-text label for the injected retention checkbox. Live text updates preserve its native identity, checkedness, reset default and focus.",
 							"privacy": "public",
 							"attribute": "retain-choice-label"
 						},
@@ -148,7 +148,7 @@
 							"name": "retain-choice-label",
 							"type": { "text": "string" },
 							"default": "\"Store my contact information for later\"",
-							"description": "Plain-text label for the injected retention checkbox.",
+							"description": "Plain-text label for the injected retention checkbox. Live text updates preserve its native identity, checkedness, reset default and focus.",
 							"fieldName": "retainChoiceLabel"
 						},
 						{
