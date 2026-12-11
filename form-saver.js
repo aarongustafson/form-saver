@@ -882,6 +882,7 @@ export class FormSaverElement extends HTMLElement {
 				else this._removeSavedState();
 			}
 			if (state) FormSaverElement._validateRestoredState(state);
+			while (this._internals.resetReady) await this._internals.resetReady;
 			if (state && this._isCurrentOperation(revision)) {
 				FormSaverElement._applySerializedState(
 					this._internals.form,

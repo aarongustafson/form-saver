@@ -591,6 +591,39 @@ describe('storage transformation modules', () => {
 		expect(element.querySelector('input').value).toBe('current');
 	});
 
+	it('preserves reset defaults when reset follows an awaited password scrub', async () => {
+		await connect();
+		localStorage.setItem(
+			'hooks-test',
+			JSON.stringify({
+				wrapped: {
+					...state,
+					password: [{ type: 'password', value: 'old secret' }],
+				},
+			}),
+		);
+		const write = element._writeSavedState.bind(element);
+		vi.spyOn(element, '_writeSavedState').mockImplementationOnce(
+			(payload) => {
+				const result = write(payload);
+				queueMicrotask(() => element.querySelector('form').reset());
+				return result;
+			},
+		);
+		await element.restoreFormState();
+		await vi.waitFor(() =>
+			expect(hooks.beforeSave).toHaveBeenCalledTimes(2),
+		);
+		expect(element.querySelector('input').value).toBe('current');
+		await vi.waitFor(() =>
+			expect(
+				JSON.parse(localStorage.getItem('hooks-test')).wrapped
+					.message[0].value,
+			).toBe('current'),
+		);
+		expect(localStorage.getItem('hooks-test')).not.toContain('old secret');
+	});
+
 	it.each(['replace', 'remove'])(
 		'preserves live fields and retention choice on script %s',
 		async (action) => {
