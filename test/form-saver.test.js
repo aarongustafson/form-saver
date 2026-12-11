@@ -402,6 +402,20 @@ describe('FormSaverElement', () => {
 	});
 
 	describe('Reset persistence', () => {
+		it('flushes an accepted reset on pagehide before its queued save task', () => {
+			const { element, form } = setupFormSaver(
+				'<form><input name="message" value="default"></form>',
+			);
+			element.storageKey = 'reset-test';
+			form.elements.message.value = 'edited';
+			form.reset();
+			window.dispatchEvent(new Event('pagehide'));
+			expect(
+				JSON.parse(localStorage.getItem('reset-test'))?.message[0]
+					.value,
+			).toBe('default');
+		});
+
 		it('waits for native reset values beyond a microtask checkpoint', async () => {
 			const { element, form } = setupFormSaver(
 				'<form><input name="message" value="default"></form>',

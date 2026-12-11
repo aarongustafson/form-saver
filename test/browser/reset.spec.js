@@ -53,4 +53,14 @@ test('native user reset persists defaults after the default action and skips can
 	expect(
 		await page.evaluate(() => localStorage.getItem('reset-test')),
 	).toBeNull();
+	await page.evaluate(() => {
+		document.querySelector('form-saver form').reset();
+		window.dispatchEvent(new Event('pagehide'));
+	});
+	expect(
+		await page.evaluate(
+			() =>
+				JSON.parse(localStorage.getItem('reset-test')).message[0].value,
+		),
+	).toBe('default');
 });

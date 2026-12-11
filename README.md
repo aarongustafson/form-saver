@@ -228,6 +228,8 @@ explicit saves/restores, clearing, key/hook changes, and disconnection cancel
 older queued reset work so it can’t overwrite newer intent or recreate a cleared
 draft.
 
+`pagehide` also flushes an accepted reset that is still waiting for its save task.
+
 With `script` or either storage hook configured, `saveFormState()` and
 `restoreFormState()` return promises that settle after their work completes
 or an error is reported. With neither scripts nor hooks, these methods remain

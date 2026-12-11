@@ -957,7 +957,12 @@ export class FormSaverElement extends HTMLElement {
 	}
 
 	_flushPendingSave() {
-		if (this._internals.autosaveTimer === null) {
+		if (
+			this._internals.autosaveTimer === null &&
+			!this._internals.resetEvents.some(
+				(reset) => !reset.defaultPrevented,
+			)
+		) {
 			return;
 		}
 
