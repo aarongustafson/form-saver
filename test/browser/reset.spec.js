@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+
+test('native user reset persists defaults after the default action and skips canceled resets', async ({
+	page,
+}) => {
+	await page.route('**/reset-fixture', (route) =>
+		route.fulfill({
+			contentType: 'text/html',
+			body: `<!doctype html><html lang="en"><body>
+			<form-saver storage-key="reset-test"><form>
+				<label>Message<input name="message" value="default"></label>
+				<label><input name="choice" type="checkbox" checked>Choice</label>
+				<button type="reset">Reset</button>
+			</form></form-saver><script type="module" src="/define.js"></script></body></html>`,
+		}),
+	);
+	await page.goto('/reset-fixture');
+	await page.evaluate(() => customElements.whenDefined('form-saver'));
+	const message = page.getByRole('textbox', { name: 'Message' });
+	await message.fill('edited');
+	await page.getByRole('checkbox').uncheck();
+	await page.getByRole('button', { name: 'Reset' }).click();
+	await expect(message).toHaveValue('default');
+	await expect
+		.poll(() =>
+			page.evaluate(() => JSON.parse(localStorage.getItem('reset-test'))),
+		)
+		.toEqual({
+			message: [{ type: 'text', value: 'default' }],
+			choice: [{ type: 'checkbox', checked: true, value: 'on' }],
+		});
+	await page.evaluate(() => {
+		const saver = document.querySelector('form-saver');
+		const form = saver.querySelector('form');
+		form.elements.message.value = 'kept on canceled reset';
+		localStorage.setItem('reset-test', 'sentinel');
+		form.addEventListener('reset', (event) => event.preventDefault(), {
+			once: true,
+		});
+	});
+	await page.getByRole('button', { name: 'Reset' }).click();
+	await expect(message).toHaveValue('kept on canceled reset');
+	await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+	expect(await page.evaluate(() => localStorage.getItem('reset-test'))).toBe(
+		'sentinel',
+	);
+	await page.evaluate(() => {
+		const saver = document.querySelector('form-saver');
+		saver.querySelector('form').reset();
+		saver.clearSavedData();
+	});
+	await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+	expect(
+		await page.evaluate(() => localStorage.getItem('reset-test')),
+	).toBeNull();
+});

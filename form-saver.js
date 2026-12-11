@@ -378,17 +378,28 @@ export class FormSaverElement extends HTMLElement {
 			retainCheckbox: null,
 			retainLabelText: null,
 			autosaveTimer: null,
+			resetTimer: null,
+			resetEvents: [],
 			domReadyHandler: null,
 			boundSaveHandler: () => this._scheduleSave(),
 			boundSubmitHandler: (event) => this._handleSubmit(event),
 			boundPageHideHandler: () => this._handlePageHide(),
-			boundResetHandler: () => {
+			boundResetHandler: (event) => {
+				const events = this._internals.resetEvents;
 				this._cancelPendingSave();
 				const revision = ++this._internals.revision;
-				queueMicrotask(() => {
-					if (this._isCurrentOperation(revision))
+				this._internals.resetEvents = [...events, event];
+				// Native reset can follow the event's microtask checkpoint.
+				this._internals.resetTimer = window.setTimeout(() => {
+					const resets = this._internals.resetEvents;
+					this._internals.resetEvents = [];
+					this._internals.resetTimer = null;
+					if (
+						resets.some((reset) => !reset.defaultPrevented) &&
+						this._isCurrentOperation(revision)
+					)
 						this.saveFormState();
-				});
+				}, 0);
 			},
 		};
 	}
@@ -955,12 +966,15 @@ export class FormSaverElement extends HTMLElement {
 	}
 
 	_cancelPendingSave() {
-		if (this._internals.autosaveTimer === null) {
-			return;
+		if (this._internals.autosaveTimer !== null) {
+			window.clearTimeout(this._internals.autosaveTimer);
+			this._internals.autosaveTimer = null;
 		}
-
-		window.clearTimeout(this._internals.autosaveTimer);
-		this._internals.autosaveTimer = null;
+		if (this._internals.resetTimer !== null) {
+			window.clearTimeout(this._internals.resetTimer);
+			this._internals.resetTimer = null;
+		}
+		this._internals.resetEvents = [];
 	}
 
 	_readSavedState() {
