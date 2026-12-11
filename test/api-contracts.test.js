@@ -52,6 +52,7 @@ it.each([
 it('describes class-only root and automatic registration exports with published declarations', async () => {
 	const manifest = JSON.parse(readFileSync('custom-elements.json', 'utf8'));
 	const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+	expect(manifest.readme ?? '').not.toMatch(/^[^\n]+\.md$/iu);
 	const root = manifest.modules.find((module) => module.path === 'index.js');
 	const define = manifest.modules.find(
 		(module) => module.path === 'define.js',
