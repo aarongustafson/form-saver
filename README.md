@@ -229,6 +229,9 @@ explicit saves/restores, clearing, key/hook changes, and disconnection cancel
 older queued reset work so it can’t overwrite newer intent or recreate a cleared
 draft.
 
+Pending storage hooks wait for queued resets to settle. Accepted resets
+supersede older work; canceled resets preserve an in-flight save or restore.
+
 `pagehide` also flushes an accepted reset that is still waiting for its save task.
 
 With `script` or either storage hook configured, `saveFormState()` and

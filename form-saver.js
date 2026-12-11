@@ -380,6 +380,8 @@ export class FormSaverElement extends HTMLElement {
 			autosaveTimer: null,
 			resetTimer: null,
 			resetEvents: [],
+			resetReady: null,
+			resolveReset: null,
 			domReadyHandler: null,
 			boundSaveHandler: () => this._scheduleSave(),
 			boundSubmitHandler: (event) => this._handleSubmit(event),
@@ -389,13 +391,19 @@ export class FormSaverElement extends HTMLElement {
 				if (this._internals.resetTimer !== null) {
 					window.clearTimeout(this._internals.resetTimer);
 				}
-				const revision = ++this._internals.revision;
+				const revision = this._internals.revision;
 				this._internals.resetEvents = [...events, event];
+				this._internals.resetReady ??= new Promise((resolve) => {
+					this._internals.resolveReset = resolve;
+				});
 				// Native reset can follow the event's microtask checkpoint.
 				this._internals.resetTimer = window.setTimeout(() => {
 					const resets = this._internals.resetEvents;
 					this._internals.resetEvents = [];
 					this._internals.resetTimer = null;
+					this._internals.resetReady = null;
+					this._internals.resolveReset();
+					this._internals.resolveReset = null;
 					if (
 						resets.some((reset) => !reset.defaultPrevented) &&
 						this._isCurrentOperation(revision)
@@ -809,12 +817,14 @@ export class FormSaverElement extends HTMLElement {
 	async _saveTransformedState(state, revision) {
 		const ready = this._internals.behaviorReady;
 		if (ready && !(await ready)) return;
+		while (this._internals.resetReady) await this._internals.resetReady;
 		if (!this._isCurrentOperation(revision)) return;
 
 		try {
 			const payload = this.beforeSave
 				? await this.beforeSave(state)
 				: state;
+			while (this._internals.resetReady) await this._internals.resetReady;
 			if (!this._isCurrentOperation(revision)) return;
 			if (payload === undefined) {
 				throw new TypeError(
@@ -823,6 +833,7 @@ export class FormSaverElement extends HTMLElement {
 			}
 			this._writeSavedState(payload);
 		} catch (error) {
+			while (this._internals.resetReady) await this._internals.resetReady;
 			if (this._isCurrentOperation(revision)) {
 				this._reportStorageError('beforeSave', error);
 			}
@@ -832,6 +843,7 @@ export class FormSaverElement extends HTMLElement {
 	async _restoreTransformedState(revision) {
 		const ready = this._internals.behaviorReady;
 		if (ready && !(await ready)) return;
+		while (this._internals.resetReady) await this._internals.resetReady;
 		if (!this._isCurrentOperation(revision)) return;
 
 		let payload;
@@ -853,6 +865,7 @@ export class FormSaverElement extends HTMLElement {
 			const restored = beforeRestore
 				? await beforeRestore.call(this, payload)
 				: payload;
+			while (this._internals.resetReady) await this._internals.resetReady;
 			if (!this._isCurrentOperation(revision)) return;
 			if (beforeRestore || !FormSaverElement._isNativeDraft(restored)) {
 				FormSaverElement._validateRestoredState(restored);
@@ -876,6 +889,7 @@ export class FormSaverElement extends HTMLElement {
 				);
 			}
 		} catch (error) {
+			while (this._internals.resetReady) await this._internals.resetReady;
 			if (this._isCurrentOperation(revision)) {
 				this._reportStorageError('beforeRestore', error);
 			}
@@ -982,6 +996,9 @@ export class FormSaverElement extends HTMLElement {
 			this._internals.resetTimer = null;
 		}
 		this._internals.resetEvents = [];
+		this._internals.resetReady = null;
+		this._internals.resolveReset?.();
+		this._internals.resolveReset = null;
 	}
 
 	_readSavedState() {

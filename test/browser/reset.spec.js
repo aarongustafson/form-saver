@@ -88,4 +88,48 @@ test('native user reset persists defaults after the default action and skips can
 			)
 			.toBe(`pending ${flush}`);
 	}
+	for (const source of ['edit', 'reset']) {
+		await page.evaluate((mode) => {
+			const saver = document.querySelector('form-saver');
+			const form = saver.querySelector('form');
+			saver.removeAttribute('data-save-pending');
+			saver.beforeSave = (state) =>
+				new Promise((resolve) => {
+					form.addEventListener('reset', () => resolve(state), {
+						once: true,
+					});
+					form.addEventListener(
+						'reset',
+						(event) => event.preventDefault(),
+						{
+							once: true,
+						},
+					);
+					saver.setAttribute('data-save-pending', '');
+				});
+			localStorage.removeItem('reset-test');
+			form.elements.message.value = 'async edit';
+			if (mode === 'edit') {
+				form.elements.message.dispatchEvent(
+					new Event('input', { bubbles: true }),
+				);
+			} else {
+				form.reset();
+			}
+		}, source);
+		await expect(page.locator('form-saver')).toHaveAttribute(
+			'data-save-pending',
+			'',
+		);
+		await page.getByRole('button', { name: 'Reset' }).click();
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() =>
+						JSON.parse(localStorage.getItem('reset-test'))
+							?.message[0].value,
+				),
+			)
+			.toBe(source === 'edit' ? 'async edit' : 'default');
+	}
 });
