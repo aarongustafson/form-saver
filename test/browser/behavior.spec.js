@@ -110,6 +110,63 @@ test('a behavior-only module adds keyboard-operable help without storage hooks',
 	await expect(tips).toBeVisible();
 });
 
+test('canonical storage errors coexist with legacy authored recovery without changing focus or fields', async ({
+	page,
+}) => {
+	await page.goto('/demo/behavior.html');
+	await expect(page.locator('[data-toggle-help]')).toBeVisible();
+	const message = page.getByLabel('Message', { exact: true });
+	await message.fill('Keep this draft locally');
+	await expect(message).toBeFocused();
+	const events = await page.locator('form-saver').evaluate(async (saver) => {
+		const errors = [];
+		const original = Storage.prototype.setItem;
+		const error = new DOMException(
+			'Storage unavailable',
+			'QuotaExceededError',
+		);
+		const listener = (event) =>
+			errors.push({
+				name: event.type,
+				operation: event.detail.operation,
+				sameError: event.detail.error === error,
+				fields: Object.keys(event.detail).sort(),
+				bubbles: event.bubbles,
+				composed: event.composed,
+				cancelable: event.cancelable,
+			});
+		saver.addEventListener('form-saver-error', listener);
+		saver.addEventListener('form-saver:error', listener);
+		Storage.prototype.setItem = () => {
+			throw error;
+		};
+		try {
+			await saver.saveFormState();
+			return errors;
+		} finally {
+			Storage.prototype.setItem = original;
+			saver.removeEventListener('form-saver-error', listener);
+			saver.removeEventListener('form-saver:error', listener);
+		}
+	});
+	expect(events).toEqual(
+		['form-saver-error', 'form-saver:error'].map((name) => ({
+			name,
+			operation: 'write',
+			sameError: true,
+			fields: ['error', 'operation'],
+			bubbles: true,
+			composed: true,
+			cancelable: false,
+		})),
+	);
+	await expect(message).toBeFocused();
+	await expect(message).toHaveValue('Keep this draft locally');
+	await expect(page.locator('form-saver').getByRole('status')).toContainText(
+		'Keep a copy',
+	);
+});
+
 test('behavior module failure leaves help and the native form available', async ({
 	page,
 }) => {

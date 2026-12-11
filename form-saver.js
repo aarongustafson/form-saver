@@ -3,13 +3,14 @@
  *
  * @element form-saver
  *
- * @attr {string} retain - Space-separated list of field names to preserve after successful submit.
+ * @attr {string} retain - Field names to preserve on pagehide after an observed uncanceled submit.
  * @attr {boolean} retain-choice - If present, injects a retention checkbox so users can opt in.
  * @attr {string} retain-choice-label - Label text for the injected retention checkbox.
  * @attr {string} retain-choice-container - Optional selector for a container element into which the retention checkbox is placed.
  * @attr {string} storage-key - Optional explicit storage key override.
  * @attr {string} script - Behavior module URL with an optional initialize(element, { signal }) export.
- * @fires form-saver-error - Fired when storage, module initialization, cleanup, or a transformation fails.
+ * @fires form-saver:error - Storage, module, cleanup, or transformation failure.
+ * @fires form-saver-error - Compatibility alias for form-saver:error.
  */
 export class FormSaverElement extends HTMLElement {
 	// ---- Static members ----
@@ -502,7 +503,7 @@ export class FormSaverElement extends HTMLElement {
 	}
 
 	/**
-	 * Space-separated list of fields to retain after successful form submission.
+	 * Field names to retain on pagehide after an observed uncanceled submit.
 	 */
 	get retain() {
 		return this.getAttribute('retain');
@@ -1050,13 +1051,15 @@ export class FormSaverElement extends HTMLElement {
 	}
 
 	_reportStorageError(operation, error) {
-		this.dispatchEvent(
-			new CustomEvent('form-saver-error', {
-				bubbles: true,
-				composed: true,
-				detail: { operation, error },
-			}),
-		);
+		for (const name of ['form-saver-error', 'form-saver:error']) {
+			this.dispatchEvent(
+				new CustomEvent(name, {
+					bubbles: true,
+					composed: true,
+					detail: { operation, error },
+				}),
+			);
+		}
 	}
 
 	get _retainedFieldNames() {
