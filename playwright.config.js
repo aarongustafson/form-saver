@@ -5,7 +5,7 @@ const baseURL = `http://127.0.0.1:${process.env.PORT || 4192}`;
 export default defineConfig({
 	testDir: './test/browser',
 	workers: 1,
-	use: { baseURL },
+	use: { trace: 'retain-on-failure', baseURL },
 	projects: [
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },
 		{ name: 'firefox', use: { ...devices['Desktop Firefox'] } },

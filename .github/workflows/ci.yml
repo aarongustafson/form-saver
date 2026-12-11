@@ -4,7 +4,6 @@ on:
     push:
         branches: [main]
     pull_request:
-        branches: [main]
 
 permissions:
     contents: read
@@ -41,6 +40,10 @@ jobs:
 
     browser:
         runs-on: ubuntu-latest
+        timeout-minutes: 20
+        container:
+            image: mcr.microsoft.com/playwright:v1.65.0-noble
+            options: --init --ipc=host --user 1001
         steps:
             - uses: actions/checkout@v6
             - uses: actions/setup-node@v6
@@ -48,5 +51,11 @@ jobs:
                   node-version: 22.x
                   cache: npm
             - run: npm ci
-            - run: npx playwright install --with-deps chromium firefox webkit
-            - run: npm run test:browser -- --workers=1
+            - run: npm run test:browser -- --workers=1 --global-timeout=600000
+            - name: Preserve browser failure evidence
+              if: failure()
+              uses: actions/upload-artifact@v5
+              with:
+                  name: browser-failure-evidence
+                  path: test-results/
+                  retention-days: 7
