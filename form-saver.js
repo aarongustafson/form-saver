@@ -980,6 +980,7 @@ export class FormSaverElement extends HTMLElement {
 				(reset) => !reset.defaultPrevented,
 			)
 		) {
+			this._cancelPendingSave();
 			return;
 		}
 

@@ -233,6 +233,9 @@ Pending storage hooks wait for queued resets to settle. Accepted resets
 supersede older work; canceled resets preserve an in-flight save or restore.
 
 `pagehide` also flushes an accepted reset that is still waiting for its save task.
+If every queued reset was canceled, it releases waiting storage hooks without
+requiring another task. An unfinished asynchronous hook still cannot be
+guaranteed to complete during page unload.
 
 With `script` or either storage hook configured, `saveFormState()` and
 `restoreFormState()` return promises that settle after their work completes

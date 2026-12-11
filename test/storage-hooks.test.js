@@ -577,6 +577,29 @@ describe('storage transformation modules', () => {
 		},
 	);
 
+	it('releases canceled-reset waiters on pagehide without waiting for a task', async () => {
+		await connect();
+		const save = deferred();
+		hooks.beforeSave.mockReturnValueOnce(save.promise);
+		const pending = element.saveFormState();
+		await vi.waitFor(() => expect(hooks.beforeSave).toHaveBeenCalledOnce());
+		const payload = hooks.beforeSave.mock.calls[0][0];
+		const form = element.querySelector('form');
+		form.addEventListener('reset', (event) => event.preventDefault());
+		form.dispatchEvent(
+			new Event('reset', { bubbles: true, cancelable: true }),
+		);
+		save.resolve({ wrapped: payload });
+		window.dispatchEvent(new Event('pagehide'));
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(JSON.parse(localStorage.getItem('hooks-test'))).toEqual({
+			wrapped: payload,
+		});
+		await pending;
+		expect(hooks.beforeSave).toHaveBeenCalledOnce();
+	});
+
 	it('invalidates a pending restore synchronously on reset', async () => {
 		localStorage.setItem('hooks-test', JSON.stringify({ wrapped: state }));
 		await connect();
