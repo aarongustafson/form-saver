@@ -93,6 +93,7 @@ test('native user reset persists defaults after the default action and skips can
 			const saver = document.querySelector('form-saver');
 			const form = saver.querySelector('form');
 			saver.removeAttribute('data-save-pending');
+			saver.removeAttribute('data-storage-at-checkpoint');
 			saver.beforeSave = (state) =>
 				new Promise((resolve) => {
 					form.addEventListener('reset', () => resolve(state), {
@@ -100,7 +101,18 @@ test('native user reset persists defaults after the default action and skips can
 					});
 					form.addEventListener(
 						'reset',
-						(event) => event.preventDefault(),
+						(event) => {
+							event.preventDefault();
+							window.dispatchEvent(new Event('pagehide'));
+							queueMicrotask(() => {
+								saver.setAttribute(
+									'data-storage-at-checkpoint',
+									localStorage.getItem('reset-test')
+										? 'saved'
+										: 'pending',
+								);
+							});
+						},
 						{
 							once: true,
 						},
@@ -122,6 +134,10 @@ test('native user reset persists defaults after the default action and skips can
 			'',
 		);
 		await page.getByRole('button', { name: 'Reset' }).click();
+		await expect(page.locator('form-saver')).toHaveAttribute(
+			'data-storage-at-checkpoint',
+			'saved',
+		);
 		await expect
 			.poll(() =>
 				page.evaluate(
