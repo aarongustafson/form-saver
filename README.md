@@ -248,7 +248,7 @@ Changing callbacks or the storage key also cancels older debounced autosaves.
 An explicit restore cancels an older queued autosave; edits made after that
 restore starts still take precedence.
 
-The promises can resolve after failure; listen for `form-saver-error` if your
+The promises can resolve after failure; listen for `form-saver:error` if your
 application needs to detect a failed save before navigating.
 `clearSavedData()` cancels pending work, but doesn’t disable future autosaves
 when people edit the form again.
@@ -375,7 +375,7 @@ a matching restore callback. Incompatible payloads report a restoration error
 and remain stored unchanged, even when no restore callback is configured.
 
 Saves and restoration wait for initialization. If loading, initialization, or
-a hook fails, `form-saver-error` reports it; the component does **not** retry
+a hook fails, `form-saver:error` reports it; the component does **not** retry
 with plaintext. Failed decoding or validation of an application payload leaves
 the stored payload and current fields untouched. Malformed stored JSON also reports a `read` error when a script or
 hook is configured, without removing the stored payload. Existing plaintext
@@ -442,7 +442,16 @@ post-submit retention, **not** permission to save drafts before submission.
 
 If a browser blocks `localStorage`, its quota is exhausted, or another storage
 operation fails, the component dispatches a bubbling, composed
-`form-saver-error` event. Its `detail` contains:
+`form-saver:error` event from the host. It isn’t cancelable.
+
+The legacy `form-saver-error` name remains supported with the same payload and
+flags. Each failure dispatches the legacy event first, then the canonical event;
+subscribe to one name so your application doesn’t handle the same failure twice.
+No new saved-field values are added to either payload. The `error` is the original
+thrown value, which application callbacks should keep free of sensitive data.
+These events report failures, not successful writes or server acceptance.
+
+The event’s `detail` contains:
 
 ```javascript
 {
@@ -456,7 +465,7 @@ For example:
 ```javascript
 document
   .querySelector('form-saver')
-  .addEventListener('form-saver-error', ({ detail }) => {
+  .addEventListener('form-saver:error', ({ detail }) => {
     console.error(
       `Could not ${detail.operation} saved form data`,
       detail.error,

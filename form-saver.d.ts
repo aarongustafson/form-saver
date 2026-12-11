@@ -3,13 +3,14 @@
  *
  * @element form-saver
  *
- * @attr {string} retain - Space-separated list of field names to preserve after successful submit.
+ * @attr {string} retain - Field names to preserve on pagehide after an observed uncanceled submit.
  * @attr {boolean} retain-choice - If present, injects a retention checkbox so users can opt in.
  * @attr {string} retain-choice-label - Label text for the injected retention checkbox.
  * @attr {string} retain-choice-container - Optional selector for a container element into which the retention checkbox is placed.
  * @attr {string} storage-key - Optional explicit storage key override.
  * @attr {string} script - Behavior module URL with an optional initialize(element, { signal }) export.
- * @fires form-saver-error - Fired when storage, module initialization, cleanup, or a transformation fails.
+ * @fires form-saver:error - Storage, module, cleanup, or transformation failure.
+ * @fires form-saver-error - Compatibility alias for form-saver:error.
  */
 export interface FormSaverErrorDetail {
 	operation:
@@ -91,7 +92,7 @@ export class FormSaverElement extends HTMLElement {
 	): void;
 
 	/**
-	 * Space-separated list of fields to retain after successful form submission.
+	 * Field names to retain on pagehide after an observed uncanceled submit.
 	 */
 	get retain(): string | null;
 	set retain(value: string | null | undefined);
@@ -161,7 +162,7 @@ export class FormSaverElement extends HTMLElement {
 	clearSavedData(): void;
 
 	addEventListener(
-		type: 'form-saver-error',
+		type: 'form-saver:error' | 'form-saver-error',
 		listener: (
 			this: FormSaverElement,
 			event: CustomEvent<FormSaverErrorDetail>,
@@ -175,7 +176,7 @@ export class FormSaverElement extends HTMLElement {
 	): void;
 
 	removeEventListener(
-		type: 'form-saver-error',
+		type: 'form-saver:error' | 'form-saver-error',
 		listener: (
 			this: FormSaverElement,
 			event: CustomEvent<FormSaverErrorDetail>,
@@ -194,4 +195,10 @@ export class FormSaverElement extends HTMLElement {
 	 * @private
 	 */
 	private _upgradeProperty(prop: string): void;
+}
+
+declare global {
+	interface HTMLElementTagNameMap {
+		'form-saver': FormSaverElement;
+	}
 }

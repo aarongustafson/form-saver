@@ -1,6 +1,6 @@
 {
 	"schemaVersion": "1.0.0",
-	"readme": "",
+	"readme": "README.md",
 	"modules": [
 		{
 			"kind": "javascript-module",
@@ -53,7 +53,7 @@
 							"kind": "field",
 							"name": "retain",
 							"type": { "text": "string | null" },
-							"description": "Space-separated list of field names (or ids as fallback) to retain after a successful form submission.",
+							"description": "Space-separated field names (or ids as fallback) to retain on pagehide after an observed uncanceled submit. This is not proof of server acceptance.",
 							"privacy": "public",
 							"attribute": "retain"
 						},
@@ -116,8 +116,15 @@
 					],
 					"events": [
 						{
+							"name": "form-saver:error",
+							"description": "Canonical failure event dispatched synchronously on the host after the legacy alias for each reported operation failure. Bubbles and composed; not cancelable. Detail contains the operation and original thrown error, not saved field values. Subscribe to only one event name. Storage promises can resolve after failure; cancellation/stale async work is ignored rather than reported.",
+							"type": {
+								"text": "CustomEvent<{ operation: 'read' | 'write' | 'remove' | 'initialize' | 'cleanup' | 'beforeSave' | 'beforeRestore'; error: unknown }>"
+							}
+						},
+						{
 							"name": "form-saver-error",
-							"description": "Fired when storage, module initialization, cleanup, or a transformation fails.",
+							"description": "Compatibility failure event, dispatched before form-saver:error with unchanged operation/error detail and bubbling/composed/noncancelable flags. Subscribe to one name to avoid duplicate handling.",
 							"type": {
 								"text": "CustomEvent<{ operation: 'read' | 'write' | 'remove' | 'initialize' | 'cleanup' | 'beforeSave' | 'beforeRestore'; error: unknown }>"
 							}
@@ -134,7 +141,7 @@
 							"name": "retain",
 							"type": { "text": "string" },
 							"default": "\"\"",
-							"description": "Space-separated list of field names (or ids as fallback) to retain after a successful form submission.",
+							"description": "Space-separated field names (or ids as fallback) to retain on pagehide after an observed uncanceled submit. This is not proof of server acceptance.",
 							"fieldName": "retain"
 						},
 						{
@@ -177,6 +184,58 @@
 				{
 					"kind": "js",
 					"name": "FormSaverElement",
+					"declaration": {
+						"name": "FormSaverElement",
+						"module": "form-saver.js"
+					}
+				}
+			]
+		},
+		{
+			"kind": "javascript-module",
+			"path": "index.js",
+			"exports": [
+				{
+					"kind": "js",
+					"name": "FormSaverElement",
+					"declaration": {
+						"name": "FormSaverElement",
+						"module": "form-saver.js"
+					}
+				}
+			]
+		},
+		{
+			"kind": "javascript-module",
+			"path": "define.js",
+			"declarations": [
+				{
+					"kind": "function",
+					"name": "defineComponentName",
+					"description": "Importing this module calls the helper with form-saver. Existing registrations remain unchanged; returns false when no browser registry is available, true otherwise.",
+					"parameters": [
+						{
+							"name": "tagName",
+							"type": { "text": "string" },
+							"default": "'form-saver'",
+							"optional": true
+						}
+					],
+					"return": { "type": { "text": "boolean" } }
+				}
+			],
+			"exports": [
+				{
+					"kind": "js",
+					"name": "defineComponentName",
+					"declaration": {
+						"name": "defineComponentName",
+						"module": "define.js"
+					}
+				},
+				{
+					"kind": "custom-element-definition",
+					"name": "form-saver",
 					"declaration": {
 						"name": "FormSaverElement",
 						"module": "form-saver.js"
