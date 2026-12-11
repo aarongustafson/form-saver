@@ -541,6 +541,65 @@ describe('storage transformation modules', () => {
 		expect(hooks.beforeSave).not.toHaveBeenCalled();
 	});
 
+	it.each(['edit', 'reset'])(
+		'preserves an in-flight %s save when a later reset is canceled',
+		async (source) => {
+			await connect();
+			const save = deferred();
+			hooks.beforeSave.mockReturnValueOnce(save.promise);
+			const form = element.querySelector('form');
+			if (source === 'edit') {
+				form.elements.message.value = 'edited';
+				form.elements.message.dispatchEvent(
+					new Event('input', { bubbles: true }),
+				);
+			} else {
+				form.reset();
+			}
+			await vi.waitFor(() =>
+				expect(hooks.beforeSave).toHaveBeenCalledOnce(),
+			);
+			const payload = hooks.beforeSave.mock.calls[0][0];
+			form.addEventListener('reset', (event) => event.preventDefault(), {
+				once: true,
+			});
+			form.dispatchEvent(
+				new Event('reset', { bubbles: true, cancelable: true }),
+			);
+			save.resolve({ wrapped: payload });
+			await vi.waitFor(() =>
+				expect(JSON.parse(localStorage.getItem('hooks-test'))).toEqual({
+					wrapped: payload,
+				}),
+			);
+			expect(hooks.beforeSave).toHaveBeenCalledOnce();
+			expect(errors).not.toHaveBeenCalled();
+		},
+	);
+
+	it('releases canceled-reset waiters on pagehide without waiting for a task', async () => {
+		await connect();
+		const save = deferred();
+		hooks.beforeSave.mockReturnValueOnce(save.promise);
+		const pending = element.saveFormState();
+		await vi.waitFor(() => expect(hooks.beforeSave).toHaveBeenCalledOnce());
+		const payload = hooks.beforeSave.mock.calls[0][0];
+		const form = element.querySelector('form');
+		form.addEventListener('reset', (event) => event.preventDefault());
+		form.dispatchEvent(
+			new Event('reset', { bubbles: true, cancelable: true }),
+		);
+		save.resolve({ wrapped: payload });
+		window.dispatchEvent(new Event('pagehide'));
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(JSON.parse(localStorage.getItem('hooks-test'))).toEqual({
+			wrapped: payload,
+		});
+		await pending;
+		expect(hooks.beforeSave).toHaveBeenCalledOnce();
+	});
+
 	it('invalidates a pending restore synchronously on reset', async () => {
 		localStorage.setItem('hooks-test', JSON.stringify({ wrapped: state }));
 		await connect();
@@ -553,6 +612,39 @@ describe('storage transformation modules', () => {
 		element.querySelector('form').reset();
 		await pending;
 		expect(element.querySelector('input').value).toBe('current');
+	});
+
+	it('preserves reset defaults when reset follows an awaited password scrub', async () => {
+		await connect();
+		localStorage.setItem(
+			'hooks-test',
+			JSON.stringify({
+				wrapped: {
+					...state,
+					password: [{ type: 'password', value: 'old secret' }],
+				},
+			}),
+		);
+		const write = element._writeSavedState.bind(element);
+		vi.spyOn(element, '_writeSavedState').mockImplementationOnce(
+			(payload) => {
+				const result = write(payload);
+				queueMicrotask(() => element.querySelector('form').reset());
+				return result;
+			},
+		);
+		await element.restoreFormState();
+		await vi.waitFor(() =>
+			expect(hooks.beforeSave).toHaveBeenCalledTimes(2),
+		);
+		expect(element.querySelector('input').value).toBe('current');
+		await vi.waitFor(() =>
+			expect(
+				JSON.parse(localStorage.getItem('hooks-test')).wrapped
+					.message[0].value,
+			).toBe('current'),
+		);
+		expect(localStorage.getItem('hooks-test')).not.toContain('old secret');
 	});
 
 	it.each(['replace', 'remove'])(

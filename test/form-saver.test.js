@@ -401,6 +401,124 @@ describe('FormSaverElement', () => {
 		});
 	});
 
+	describe('Reset persistence', () => {
+		it.each(['debounce', 'pagehide'])(
+			'preserves pending edits after a canceled reset until %s',
+			(flush) => {
+				vi.useFakeTimers();
+				const { element, form } = setupFormSaver(
+					'<form><input name="message" value="default"></form>',
+				);
+				element.storageKey = 'reset-test';
+				form.elements.message.value = 'edited';
+				form.elements.message.dispatchEvent(
+					new Event('input', { bubbles: true }),
+				);
+				form.addEventListener('reset', (event) =>
+					event.preventDefault(),
+				);
+				form.dispatchEvent(
+					new Event('reset', { bubbles: true, cancelable: true }),
+				);
+				expect(localStorage.getItem('reset-test')).toBeNull();
+				if (flush === 'pagehide') {
+					window.dispatchEvent(new Event('pagehide'));
+				} else {
+					vi.advanceTimersByTime(FormSaverElement._autosaveDelay);
+				}
+				expect(
+					JSON.parse(localStorage.getItem('reset-test'))?.message[0]
+						.value,
+				).toBe('edited');
+			},
+		);
+
+		it('flushes an accepted reset on pagehide before its queued save task', () => {
+			const { element, form } = setupFormSaver(
+				'<form><input name="message" value="default"></form>',
+			);
+			element.storageKey = 'reset-test';
+			form.elements.message.value = 'edited';
+			form.reset();
+			window.dispatchEvent(new Event('pagehide'));
+			expect(
+				JSON.parse(localStorage.getItem('reset-test'))?.message[0]
+					.value,
+			).toBe('default');
+		});
+
+		it('waits for native reset values beyond a microtask checkpoint', async () => {
+			const { element, form } = setupFormSaver(
+				'<form><input name="message" value="default"></form>',
+			);
+			element.storageKey = 'reset-test';
+			form.elements.message.value = 'edited';
+			form.dispatchEvent(
+				new Event('reset', { bubbles: true, cancelable: true }),
+			);
+			await Promise.resolve();
+			expect(localStorage.getItem('reset-test')).toBeNull();
+			form.elements.message.value = 'default';
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(
+				JSON.parse(localStorage.getItem('reset-test')).message[0].value,
+			).toBe('default');
+		});
+
+		it('does not save canceled resets, including cancellation after its listener', async () => {
+			const { element, form } = setupFormSaver(
+				'<form><input name="message" value="default"></form>',
+			);
+			element.storageKey = 'reset-test';
+			const save = vi.spyOn(element, 'saveFormState');
+			form.addEventListener('reset', (event) => event.preventDefault());
+			form.reset();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(save).not.toHaveBeenCalled();
+		});
+
+		it('keeps an accepted reset when a later reset in the same task is canceled', async () => {
+			const { element, form } = setupFormSaver(
+				'<form><input name="message" value="default"></form>',
+			);
+			element.storageKey = 'reset-test';
+			form.elements.message.value = 'edited';
+			form.reset();
+			form.addEventListener('reset', (event) => event.preventDefault(), {
+				once: true,
+			});
+			form.reset();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(
+				JSON.parse(localStorage.getItem('reset-test')).message[0].value,
+			).toBe('default');
+		});
+
+		it.each(['clear', 'disconnect', 'key', 'hook', 'edit'])(
+			'cancels pending reset work on %s',
+			async (action) => {
+				const { element, form } = setupFormSaver(
+					'<form><input name="message" value="default"></form>',
+				);
+				element.storageKey = 'reset-test';
+				form.reset();
+				if (action === 'clear') element.clearSavedData();
+				if (action === 'disconnect') element.remove();
+				if (action === 'key') element.storageKey = 'new-reset-test';
+				if (action === 'hook') element.beforeSave = (state) => state;
+				if (action === 'edit') {
+					form.elements.message.value = 'newer';
+					form.elements.message.dispatchEvent(
+						new Event('input', { bubbles: true }),
+					);
+				}
+				await new Promise((resolve) => setTimeout(resolve, 0));
+				expect(localStorage.getItem('reset-test')).toBeNull();
+				expect(localStorage.getItem('new-reset-test')).toBeNull();
+			},
+		);
+	});
+
 	describe('Retention', () => {
 		it('retains configured fields after successful submit', () => {
 			const { element, form } = setupFormSaver(`

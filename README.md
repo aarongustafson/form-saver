@@ -222,6 +222,21 @@ Calls to `saveFormState()` save immediately. Saves triggered by `input` and
 writing to `localStorage` for every keystroke. Pending changes are flushed on
 `pagehide`, not merely when the tab becomes hidden.
 
+After an accepted native form reset, the component saves in a task after the
+browser restores default values. Canceled resets don’t trigger a save or discard
+an autosave already queued by an edit. New edits,
+explicit saves/restores, clearing, key/hook changes, and disconnection cancel
+older queued reset work so it can’t overwrite newer intent or recreate a cleared
+draft.
+
+Pending storage hooks wait for queued resets to settle. Accepted resets
+supersede older work; canceled resets preserve an in-flight save or restore.
+
+`pagehide` also flushes an accepted reset that is still waiting for its save task.
+If every queued reset was canceled, it releases waiting storage hooks without
+requiring another task. An unfinished asynchronous hook still cannot be
+guaranteed to complete during page unload.
+
 With `script` or either storage hook configured, `saveFormState()` and
 `restoreFormState()` return promises that settle after their work completes
 or an error is reported. With neither scripts nor hooks, these methods remain
