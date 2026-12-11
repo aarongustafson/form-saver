@@ -223,7 +223,8 @@ writing to `localStorage` for every keystroke. Pending changes are flushed on
 `pagehide`, not merely when the tab becomes hidden.
 
 After an accepted native form reset, the component saves in a task after the
-browser restores default values. Canceled resets don’t trigger a save. New edits,
+browser restores default values. Canceled resets don’t trigger a save or discard
+an autosave already queued by an edit. New edits,
 explicit saves/restores, clearing, key/hook changes, and disconnection cancel
 older queued reset work so it can’t overwrite newer intent or recreate a cleared
 draft.

@@ -386,7 +386,9 @@ export class FormSaverElement extends HTMLElement {
 			boundPageHideHandler: () => this._handlePageHide(),
 			boundResetHandler: (event) => {
 				const events = this._internals.resetEvents;
-				this._cancelPendingSave();
+				if (this._internals.resetTimer !== null) {
+					window.clearTimeout(this._internals.resetTimer);
+				}
 				const revision = ++this._internals.revision;
 				this._internals.resetEvents = [...events, event];
 				// Native reset can follow the event's microtask checkpoint.

@@ -63,4 +63,29 @@ test('native user reset persists defaults after the default action and skips can
 				JSON.parse(localStorage.getItem('reset-test')).message[0].value,
 		),
 	).toBe('default');
+	for (const flush of ['debounce', 'pagehide']) {
+		await page.evaluate((mode) => {
+			const form = document.querySelector('form-saver form');
+			localStorage.removeItem('reset-test');
+			form.elements.message.value = `pending ${mode}`;
+			form.elements.message.dispatchEvent(
+				new Event('input', { bubbles: true }),
+			);
+			form.addEventListener('reset', (event) => event.preventDefault(), {
+				once: true,
+			});
+			form.reset();
+			if (mode === 'pagehide')
+				window.dispatchEvent(new Event('pagehide'));
+		}, flush);
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() =>
+						JSON.parse(localStorage.getItem('reset-test'))
+							?.message[0].value,
+				),
+			)
+			.toBe(`pending ${flush}`);
+	}
 });

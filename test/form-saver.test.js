@@ -402,6 +402,37 @@ describe('FormSaverElement', () => {
 	});
 
 	describe('Reset persistence', () => {
+		it.each(['debounce', 'pagehide'])(
+			'preserves pending edits after a canceled reset until %s',
+			(flush) => {
+				vi.useFakeTimers();
+				const { element, form } = setupFormSaver(
+					'<form><input name="message" value="default"></form>',
+				);
+				element.storageKey = 'reset-test';
+				form.elements.message.value = 'edited';
+				form.elements.message.dispatchEvent(
+					new Event('input', { bubbles: true }),
+				);
+				form.addEventListener('reset', (event) =>
+					event.preventDefault(),
+				);
+				form.dispatchEvent(
+					new Event('reset', { bubbles: true, cancelable: true }),
+				);
+				expect(localStorage.getItem('reset-test')).toBeNull();
+				if (flush === 'pagehide') {
+					window.dispatchEvent(new Event('pagehide'));
+				} else {
+					vi.advanceTimersByTime(FormSaverElement._autosaveDelay);
+				}
+				expect(
+					JSON.parse(localStorage.getItem('reset-test'))?.message[0]
+						.value,
+				).toBe('edited');
+			},
+		);
+
 		it('flushes an accepted reset on pagehide before its queued save task', () => {
 			const { element, form } = setupFormSaver(
 				'<form><input name="message" value="default"></form>',
