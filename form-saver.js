@@ -376,6 +376,7 @@ export class FormSaverElement extends HTMLElement {
 			form: null,
 			storageKey: null,
 			retainCheckbox: null,
+			retainLabelText: null,
 			autosaveTimer: null,
 			domReadyHandler: null,
 			boundSaveHandler: () => this._scheduleSave(),
@@ -442,6 +443,7 @@ export class FormSaverElement extends HTMLElement {
 		this._internals.form = null;
 		this._internals.storageKey = null;
 		this._internals.retainCheckbox = null;
+		this._internals.retainLabelText = null;
 		this._internals.pendingSubmit = false;
 		this._internals.behaviorReady = null;
 		this._cancelBehavior();
@@ -454,9 +456,18 @@ export class FormSaverElement extends HTMLElement {
 
 		switch (name) {
 			case 'retain':
+				if (
+					!this._internals.retainCheckbox ||
+					this._retainedFieldNames.size === 0
+				)
+					this._renderRetentionControl();
+				break;
+			case 'retain-choice-label':
+				if (this._internals.retainLabelText) {
+					this._internals.retainLabelText.textContent = ` ${this.retainChoiceLabel || 'Store my contact information for later'}`;
+				}
 				break;
 			case 'retain-choice':
-			case 'retain-choice-label':
 			case 'retain-choice-container':
 				this._renderRetentionControl();
 				break;
@@ -1037,6 +1048,7 @@ export class FormSaverElement extends HTMLElement {
 				$existing_control.remove();
 			}
 			this._internals.retainCheckbox = null;
+			this._internals.retainLabelText = null;
 			return;
 		}
 
@@ -1056,16 +1068,15 @@ export class FormSaverElement extends HTMLElement {
 
 		const $label = document.createElement('label');
 		$label.setAttribute('for', control_id);
-		$label.append(
-			$checkbox,
-			document.createTextNode(
-				` ${this.retainChoiceLabel || 'Store my contact information for later'}`,
-			),
+		const $text = document.createTextNode(
+			` ${this.retainChoiceLabel || 'Store my contact information for later'}`,
 		);
+		$label.append($checkbox, $text);
 
 		$wrapper.append($label);
 		this._insertRetentionControl($form, $wrapper);
 		this._internals.retainCheckbox = $checkbox;
+		this._internals.retainLabelText = $text;
 	}
 
 	_insertRetentionControl($form, $control) {

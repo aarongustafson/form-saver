@@ -103,7 +103,7 @@ export class FormSaverElement extends HTMLElement {
 	set retainChoice(value: boolean);
 
 	/**
-	 * Label text for the optional retention checkbox.
+	 * Plain-text label; live changes preserve the checkbox, opt-in and focus.
 	 */
 	get retainChoiceLabel(): string | null;
 	set retainChoiceLabel(value: string | null | undefined);

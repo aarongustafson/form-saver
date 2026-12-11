@@ -559,6 +559,63 @@ describe('FormSaverElement', () => {
 			expect(saved.email).toBeTruthy();
 			expect(saved.message).toBeUndefined();
 		});
+
+		it('relabels the native retention choice without clearing opt-in, focus or reset defaults', () => {
+			const { element, form } = setupFormSaver(`
+				<form><input name="email" value="demo@example.test">
+					<button type="submit">Send</button></form>
+			`);
+			element.retain = 'email';
+			element.retainChoice = true;
+			const checkbox = form.querySelector('[name="form-saver-retain"]');
+			const click = vi.fn();
+			checkbox.addEventListener('click', click);
+			checkbox.click();
+			checkbox.focus();
+			for (const label of [
+				'Conserver mes coordonnées',
+				'<b>Remember</b>',
+				'',
+			]) {
+				element.retainChoiceLabel = label;
+				expect(form.querySelector('[name="form-saver-retain"]')).toBe(
+					checkbox,
+				);
+				expect(document.activeElement).toBe(checkbox);
+				expect(checkbox.checked).toBe(true);
+				expect(checkbox.defaultChecked).toBe(false);
+				expect(checkbox.labels[0].htmlFor).toBe(checkbox.id);
+				expect(checkbox.labels[0].textContent).toBe(
+					` ${label || 'Store my contact information for later'}`,
+				);
+				expect(form.querySelector('b')).toBeNull();
+			}
+			checkbox.click();
+			expect(click).toHaveBeenCalledTimes(2);
+		});
+
+		it('updates retention-control eligibility when retained field names change', () => {
+			const { element, form } = setupFormSaver(`
+				<form><input name="email"><input name="phone"></form>
+			`);
+			element.retainChoice = true;
+			expect(form.querySelector('[name="form-saver-retain"]')).toBeNull();
+			element.retain = 'email';
+			const checkbox = form.querySelector('[name="form-saver-retain"]');
+			expect(checkbox).not.toBeNull();
+			checkbox.checked = true;
+			element.retain = 'phone';
+			expect(form.querySelector('[name="form-saver-retain"]')).toBe(
+				checkbox,
+			);
+			expect(checkbox.checked).toBe(true);
+			element.retain = null;
+			expect(form.querySelector('[name="form-saver-retain"]')).toBeNull();
+			element.retain = 'email';
+			expect(
+				form.querySelector('[name="form-saver-retain"]').checked,
+			).toBe(false);
+		});
 	});
 
 	// Add more tests here
