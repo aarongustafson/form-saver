@@ -48,6 +48,9 @@ test('translated retention and recovery UI stays keyboard-operable without movin
 }) => {
 	await page.goto('/demo/index.html#translated-retention');
 	const example = page.locator('#translated-retention');
+	await expect(example.locator('pre')).toHaveAccessibleName(
+		'Code de conservation et de récupération du brouillon',
+	);
 	const checkbox = example.getByRole('checkbox', {
 		name: 'Conserver mes coordonnées pour la prochaine fois',
 	});
