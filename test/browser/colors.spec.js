@@ -3,9 +3,22 @@ import { test, expect } from '@playwright/test';
 import { expectNativeFocus, readDemoStyles } from './demo-fixture.js';
 
 test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem('web-component-demo-tabs', 'off'),
+	);
 	await page.route(
 		'https://cdn.jsdelivr.net/npm/microlighter@2.2.0/dist/**',
 		(route) => route.abort(),
+	);
+	await page.route(
+		'https://cdn.jsdelivr.net/npm/@aarongustafson/tabbed-interface@3.2.0/**',
+		async (route) =>
+			route.fulfill({
+				contentType: 'text/javascript',
+				body: await read(
+					`node_modules/@aarongustafson/tabbed-interface/${new URL(route.request().url()).pathname.split('/').at(-1)}`,
+				),
+			}),
 	);
 });
 
@@ -328,10 +341,12 @@ for (const file of ['index.html', 'esm.html', 'unpkg.html']) {
 			.poll(() =>
 				pair.evaluate((element) => {
 					const code = element
-						.querySelector(':scope > micro-lighter')
+						.querySelector(
+							':scope > tabbed-interface > micro-lighter',
+						)
 						.getBoundingClientRect();
 					const live = element
-						.querySelector(':scope > .demo')
+						.querySelector(':scope > tabbed-interface > .demo')
 						.getBoundingClientRect();
 					return code.right <= live.left + 1;
 				}),
@@ -347,10 +362,12 @@ for (const file of ['index.html', 'esm.html', 'unpkg.html']) {
 			.poll(() =>
 				pair.evaluate((element) => {
 					const code = element
-						.querySelector(':scope > micro-lighter')
+						.querySelector(
+							':scope > tabbed-interface > micro-lighter',
+						)
 						.getBoundingClientRect();
 					const live = element
-						.querySelector(':scope > .demo')
+						.querySelector(':scope > tabbed-interface > .demo')
 						.getBoundingClientRect();
 					return code.bottom <= live.top + 1;
 				}),
@@ -424,6 +441,11 @@ test('storage read denial has visible recovery without hiding the native form', 
 		};
 	});
 	await demo(page);
+	// With the saved preference blocked, tabs default to On.
+	await page
+		.getByRole('tab', { name: 'Live example', exact: true })
+		.first()
+		.click();
 	for (const feedback of await page
 		.locator('form-saver [role="status"]')
 		.all()) {

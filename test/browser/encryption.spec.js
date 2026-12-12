@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem('web-component-demo-tabs', 'off'),
+	);
+});
+
 const key = 'demo:encrypted';
 
 test('encrypts drafts with fresh IVs and restores them across reloads', async ({

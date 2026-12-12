@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem('web-component-demo-tabs', 'off'),
+	);
+});
+
 test('every authored code/live example has a unique fragment destination', async ({
 	browser,
 	baseURL,
@@ -217,7 +223,9 @@ test('behavior demo code and controls reflow in light, dark, and forced colors',
 				),
 			).toBe(true);
 			const panels = await page
-				.locator('.code-demo-pair > *')
+				.locator(
+					'.code-demo-pair > tabbed-interface > :is(micro-lighter, .demo)',
+				)
 				.evaluateAll((elements) =>
 					elements.map((element) => {
 						const bounds = element.getBoundingClientRect();
