@@ -29,6 +29,18 @@ it('introduces each behavior demo once on the main demo page', () => {
 });
 
 describe('demo accessibility baseline', () => {
+	it('names the French code example in its declared language', () => {
+		const template = document.createElement('template');
+		template.innerHTML = read('demo/index.html');
+		const code = template.content.querySelector(
+			'#translated-retention pre',
+		);
+		expect(code.lang).toBe('fr');
+		expect(code.getAttribute('aria-label')).toBe(
+			'Code de conservation et de récupération du brouillon',
+		);
+	});
+
 	it('keeps feedback and reading panels on paired reading surfaces', () => {
 		const css = read('demo/demo-shell.css') + read('demo/styles.css');
 		expect(css).not.toMatch(

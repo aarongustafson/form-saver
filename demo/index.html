@@ -33,6 +33,36 @@
 				<a href="./esm.html">esm.sh example</a>
 				<a href="./unpkg.html">unpkg example</a>
 			</nav>
+			<div
+				id="demo-tabs-controls"
+				class="demo-tabs-controls"
+				hidden
+				data-code-label="Code"
+				data-live-label="Live example"
+				data-on-label="On"
+				data-off-label="Off"
+			>
+				<button
+					type="button"
+					aria-pressed="false"
+					aria-label="Use tabs for examples"
+				>
+					Use tabs for examples
+					<span data-tabs-state aria-hidden="true">Off</span>
+				</button>
+				<p>
+					Your choice is saved for other component demos on this site
+					that support tabs.
+				</p>
+			</div>
+			<p
+				id="demo-tabs-status"
+				class="enhancement-status"
+				role="status"
+				hidden
+				data-load-failure-message="Demo tabs could not load. Code and live examples remain available together."
+				data-preference-failure-message="Your browser could not save or read the tabs preference. Your choice still applies on this page."
+			></p>
 		</header>
 
 		<main id="main" tabindex="-1">
@@ -79,24 +109,27 @@
 			</p>
 			<!-- Basic Example -->
 			<section id="basic-example">
+				<h2>Save and restore a draft</h2>
 				<div class="demo-section" id="basic-usage">
-					<h2>Save and restore a draft</h2>
+					<h3>Wrap a native form</h3>
 					<p>
 						Wrap the first form in <code>&lt;form-saver&gt;</code>.
 						Type into it, pause briefly for autosave, and refresh
 						the page to see values restored.
 					</p>
 					<div class="code-demo-pair">
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								aria-label="Basic Usage code 1"
-								tabindex="0"
-							><code><mark>&lt;form-saver storage-key="demo:basic"&gt;</mark>
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
+							>
+								<pre
+									aria-label="Basic Usage code 1"
+									tabindex="0"
+								><code><mark>&lt;form-saver storage-key="demo:basic"&gt;</mark>
   &lt;form action="/contact" method="post"&gt;
     &lt;label&gt;
       Name
@@ -115,38 +148,40 @@
   &lt;p class="draft-feedback" role="status"
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
-						</micro-lighter>
-						<div class="demo" data-demo-label="Live example">
-							<form-saver storage-key="demo:basic">
-								<form action="/contact" method="post">
-									<label>
-										Name
-										<input
-											name="name"
-											autocomplete="name"
-										/>
-									</label>
-									<label>
-										Email
-										<input
-											name="email"
-											type="email"
-											autocomplete="email"
-										/>
-									</label>
-									<label>
-										Message
-										<textarea name="message"></textarea>
-									</label>
-									<button type="submit">Send</button>
-								</form>
-								<p
-									class="draft-feedback"
-									role="status"
-									data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
-								></p>
-							</form-saver>
-						</div>
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div class="demo" data-demo-label="Live example">
+								<form-saver storage-key="demo:basic">
+									<form action="/contact" method="post">
+										<label>
+											Name
+											<input
+												name="name"
+												autocomplete="name"
+											/>
+										</label>
+										<label>
+											Email
+											<input
+												name="email"
+												type="email"
+												autocomplete="email"
+											/>
+										</label>
+										<label>
+											Message
+											<textarea name="message"></textarea>
+										</label>
+										<button type="submit">Send</button>
+									</form>
+									<p
+										class="draft-feedback"
+										role="status"
+										data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+									></p>
+								</form-saver>
+							</div>
+						</tabbed-interface>
 					</div>
 				</div>
 			</section>
@@ -188,16 +223,18 @@
 						delivery.
 					</p>
 					<div class="code-demo-pair">
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								aria-label="Using the retain attribute code 2"
-								tabindex="0"
-							><code><mark>&lt;form-saver
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
+							>
+								<pre
+									aria-label="Using the retain attribute code 2"
+									tabindex="0"
+								><code><mark>&lt;form-saver
   retain="name email"
   storage-key="demo:retain-fields"&gt;</mark>
   &lt;form action="/contact" method="post"&gt;
@@ -218,41 +255,43 @@
   &lt;p class="draft-feedback" role="status"
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
-						</micro-lighter>
-						<div class="demo" data-demo-label="Live example">
-							<form-saver
-								retain="name email"
-								storage-key="demo:retain-fields"
-							>
-								<form action="/contact" method="post">
-									<label>
-										Name
-										<input
-											name="name"
-											autocomplete="name"
-										/>
-									</label>
-									<label>
-										Email
-										<input
-											name="email"
-											type="email"
-											autocomplete="email"
-										/>
-									</label>
-									<label>
-										Message
-										<textarea name="message"></textarea>
-									</label>
-									<button type="submit">Send</button>
-								</form>
-								<p
-									class="draft-feedback"
-									role="status"
-									data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
-								></p>
-							</form-saver>
-						</div>
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div class="demo" data-demo-label="Live example">
+								<form-saver
+									retain="name email"
+									storage-key="demo:retain-fields"
+								>
+									<form action="/contact" method="post">
+										<label>
+											Name
+											<input
+												name="name"
+												autocomplete="name"
+											/>
+										</label>
+										<label>
+											Email
+											<input
+												name="email"
+												type="email"
+												autocomplete="email"
+											/>
+										</label>
+										<label>
+											Message
+											<textarea name="message"></textarea>
+										</label>
+										<button type="submit">Send</button>
+									</form>
+									<p
+										class="draft-feedback"
+										role="status"
+										data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+									></p>
+								</form-saver>
+							</div>
+						</tabbed-interface>
 					</div>
 				</div>
 			</section>
@@ -282,16 +321,18 @@
 						contact information for later”.
 					</p>
 					<div class="code-demo-pair">
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								aria-label="Simple opt-in: retain-choice code 3"
-								tabindex="0"
-							><code><mark>&lt;form-saver
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
+							>
+								<pre
+									aria-label="Simple opt-in: retain-choice code 3"
+									tabindex="0"
+								><code><mark>&lt;form-saver
   retain="name email"
   retain-choice
   storage-key="demo:retain-choice-basic"
@@ -314,42 +355,44 @@
   &lt;p class="draft-feedback" role="status"
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
-						</micro-lighter>
-						<div class="demo" data-demo-label="Live example">
-							<form-saver
-								retain="name email"
-								retain-choice
-								storage-key="demo:retain-choice-basic"
-							>
-								<form action="/contact" method="post">
-									<label>
-										Name
-										<input
-											name="name"
-											autocomplete="name"
-										/>
-									</label>
-									<label>
-										Email
-										<input
-											name="email"
-											type="email"
-											autocomplete="email"
-										/>
-									</label>
-									<label>
-										Message
-										<textarea name="message"></textarea>
-									</label>
-									<button type="submit">Send</button>
-								</form>
-								<p
-									class="draft-feedback"
-									role="status"
-									data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
-								></p>
-							</form-saver>
-						</div>
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div class="demo" data-demo-label="Live example">
+								<form-saver
+									retain="name email"
+									retain-choice
+									storage-key="demo:retain-choice-basic"
+								>
+									<form action="/contact" method="post">
+										<label>
+											Name
+											<input
+												name="name"
+												autocomplete="name"
+											/>
+										</label>
+										<label>
+											Email
+											<input
+												name="email"
+												type="email"
+												autocomplete="email"
+											/>
+										</label>
+										<label>
+											Message
+											<textarea name="message"></textarea>
+										</label>
+										<button type="submit">Send</button>
+									</form>
+									<p
+										class="draft-feedback"
+										role="status"
+										data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+									></p>
+								</form-saver>
+							</div>
+						</tabbed-interface>
 					</div>
 				</div>
 
@@ -364,16 +407,18 @@
 						translate the generated checkbox.
 					</p>
 					<div class="code-demo-pair">
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								aria-label="Custom label: retain-choice-label code 4"
-								tabindex="0"
-							><code><mark>&lt;form-saver
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
+							>
+								<pre
+									aria-label="Custom label: retain-choice-label code 4"
+									tabindex="0"
+								><code><mark>&lt;form-saver
   retain="name email"
   retain-choice
   retain-choice-label="Remember my details next time"
@@ -388,43 +433,45 @@
   &lt;p class="draft-feedback" role="status"
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
-						</micro-lighter>
-						<div class="demo" data-demo-label="Live example">
-							<form-saver
-								retain="name email"
-								retain-choice
-								retain-choice-label="Remember my details next time"
-								storage-key="demo:retain-choice-label"
-							>
-								<form action="/contact" method="post">
-									<label>
-										Name
-										<input
-											name="name"
-											autocomplete="name"
-										/>
-									</label>
-									<label>
-										Email
-										<input
-											name="email"
-											type="email"
-											autocomplete="email"
-										/>
-									</label>
-									<label>
-										Message
-										<textarea name="message"></textarea>
-									</label>
-									<button type="submit">Send</button>
-								</form>
-								<p
-									class="draft-feedback"
-									role="status"
-									data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
-								></p>
-							</form-saver>
-						</div>
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div class="demo" data-demo-label="Live example">
+								<form-saver
+									retain="name email"
+									retain-choice
+									retain-choice-label="Remember my details next time"
+									storage-key="demo:retain-choice-label"
+								>
+									<form action="/contact" method="post">
+										<label>
+											Name
+											<input
+												name="name"
+												autocomplete="name"
+											/>
+										</label>
+										<label>
+											Email
+											<input
+												name="email"
+												type="email"
+												autocomplete="email"
+											/>
+										</label>
+										<label>
+											Message
+											<textarea name="message"></textarea>
+										</label>
+										<button type="submit">Send</button>
+									</form>
+									<p
+										class="draft-feedback"
+										role="status"
+										data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+									></p>
+								</form-saver>
+							</div>
+						</tabbed-interface>
 					</div>
 				</div>
 
@@ -434,21 +481,25 @@
 						Set <code>retain-choice-label</code> for the generated
 						checkbox. Translate your own field labels, buttons, and
 						<code>data-error</code> feedback separately. This French
-						example sets <code>lang="fr"</code> on its live form.
-						The checkbox still controls only post-submit retention.
+						example sets <code>lang="fr"</code> on its code and live
+						example. The checkbox still controls only post-submit
+						retention.
 					</p>
 					<div class="code-demo-pair">
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								aria-label="Translated retention code"
-								tabindex="0"
-							><code><mark>&lt;form-saver
-  lang="fr"
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
+							>
+								<pre
+									lang="fr"
+									data-language="html"
+									aria-label="Code de conservation et de récupération du brouillon"
+									tabindex="0"
+								><code><mark>&lt;form-saver
   retain="name email"
   retain-choice
   retain-choice-label="Conserver mes coordonnées pour la prochaine fois"
@@ -462,44 +513,47 @@
   &lt;p class="draft-feedback" role="status"
     data-error="Le stockage du brouillon est indisponible. Vos réponses restent dans le formulaire. Gardez une copie avant de quitter cette page."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
-						</micro-lighter>
-						<div
-							class="demo"
-							data-demo-label="Exemple interactif"
-							lang="fr"
-						>
-							<form-saver
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div
+								class="demo"
+								data-demo-label="Exemple interactif"
 								lang="fr"
-								retain="name email"
-								retain-choice
-								retain-choice-label="Conserver mes coordonnées pour la prochaine fois"
-								storage-key="demo:retain-choice-fr"
 							>
-								<form action="/contact" method="post">
-									<label
-										>Nom
-										<input name="name" autocomplete="name"
-									/></label>
-									<label
-										>Adresse e-mail
-										<input
-											name="email"
-											type="email"
-											autocomplete="email"
-									/></label>
-									<label
-										>Message
-										<textarea name="message"></textarea>
-									</label>
-									<button type="submit">Envoyer</button>
-								</form>
-								<p
-									class="draft-feedback"
-									role="status"
-									data-error="Le stockage du brouillon est indisponible. Vos réponses restent dans le formulaire. Gardez une copie avant de quitter cette page."
-								></p>
-							</form-saver>
-						</div>
+								<form-saver
+									retain="name email"
+									retain-choice
+									retain-choice-label="Conserver mes coordonnées pour la prochaine fois"
+									storage-key="demo:retain-choice-fr"
+								>
+									<form action="/contact" method="post">
+										<label
+											>Nom
+											<input
+												name="name"
+												autocomplete="name"
+										/></label>
+										<label
+											>Adresse e-mail
+											<input
+												name="email"
+												type="email"
+												autocomplete="email"
+										/></label>
+										<label
+											>Message
+											<textarea name="message"></textarea>
+										</label>
+										<button type="submit">Envoyer</button>
+									</form>
+									<p
+										class="draft-feedback"
+										role="status"
+										data-error="Le stockage du brouillon est indisponible. Vos réponses restent dans le formulaire. Gardez une copie avant de quitter cette page."
+									></p>
+								</form-saver>
+							</div>
+						</tabbed-interface>
 					</div>
 				</div>
 
@@ -519,16 +573,18 @@
 						element.
 					</p>
 					<div class="code-demo-pair">
-						<micro-lighter
-							class="code-panel"
-							language="html"
-							controls="copy"
-							data-label="HTML"
-						>
-							<pre
-								aria-label="Custom placement: retain-choice-container code 5"
-								tabindex="0"
-							><code><mark>&lt;form-saver
+						<tabbed-interface data-demo-tabs presentation="linear">
+							<h4 data-demo-tab="code" hidden>Code</h4>
+							<micro-lighter
+								class="code-panel"
+								language="html"
+								controls="copy"
+								data-label="HTML"
+							>
+								<pre
+									aria-label="Custom placement: retain-choice-container code 5"
+									tabindex="0"
+								><code><mark>&lt;form-saver
   retain="name email"
   retain-choice
   retain-choice-label="Remember my details next time"
@@ -555,46 +611,48 @@
   &lt;p class="draft-feedback" role="status"
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
-						</micro-lighter>
-						<div class="demo" data-demo-label="Live example">
-							<form-saver
-								retain="name email"
-								retain-choice
-								retain-choice-label="Remember my details next time"
-								retain-choice-container=".form-footer"
-								storage-key="demo:retain-choice-container"
-							>
-								<form action="/contact" method="post">
-									<label>
-										Name
-										<input
-											name="name"
-											autocomplete="name"
-										/>
-									</label>
-									<label>
-										Email
-										<input
-											name="email"
-											type="email"
-											autocomplete="email"
-										/>
-									</label>
-									<label>
-										Message
-										<textarea name="message"></textarea>
-									</label>
-									<div class="form-footer">
-										<button type="submit">Send</button>
-									</div>
-								</form>
-								<p
-									class="draft-feedback"
-									role="status"
-									data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
-								></p>
-							</form-saver>
-						</div>
+							</micro-lighter>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
+							<div class="demo" data-demo-label="Live example">
+								<form-saver
+									retain="name email"
+									retain-choice
+									retain-choice-label="Remember my details next time"
+									retain-choice-container=".form-footer"
+									storage-key="demo:retain-choice-container"
+								>
+									<form action="/contact" method="post">
+										<label>
+											Name
+											<input
+												name="name"
+												autocomplete="name"
+											/>
+										</label>
+										<label>
+											Email
+											<input
+												name="email"
+												type="email"
+												autocomplete="email"
+											/>
+										</label>
+										<label>
+											Message
+											<textarea name="message"></textarea>
+										</label>
+										<div class="form-footer">
+											<button type="submit">Send</button>
+										</div>
+									</form>
+									<p
+										class="draft-feedback"
+										role="status"
+										data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+									></p>
+								</form-saver>
+							</div>
+						</tabbed-interface>
 					</div>
 				</div>
 			</section>

@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem('web-component-demo-tabs', 'off'),
+	);
+});
+
 test('every authored code/live example has a unique fragment destination', async ({
 	browser,
 	baseURL,
@@ -42,6 +48,9 @@ test('translated retention and recovery UI stays keyboard-operable without movin
 }) => {
 	await page.goto('/demo/index.html#translated-retention');
 	const example = page.locator('#translated-retention');
+	await expect(example.locator('pre')).toHaveAccessibleName(
+		'Code de conservation et de récupération du brouillon',
+	);
 	const checkbox = example.getByRole('checkbox', {
 		name: 'Conserver mes coordonnées pour la prochaine fois',
 	});
@@ -217,7 +226,9 @@ test('behavior demo code and controls reflow in light, dark, and forced colors',
 				),
 			).toBe(true);
 			const panels = await page
-				.locator('.code-demo-pair > *')
+				.locator(
+					'.code-demo-pair > tabbed-interface > :is(micro-lighter, .demo)',
+				)
 				.evaluateAll((elements) =>
 					elements.map((element) => {
 						const bounds = element.getBoundingClientRect();
