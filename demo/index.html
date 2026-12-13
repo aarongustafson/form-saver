@@ -109,8 +109,9 @@
 			</p>
 			<!-- Basic Example -->
 			<section id="basic-example">
+				<h2>Save and restore a draft</h2>
 				<div class="demo-section" id="basic-usage">
-					<h2>Save and restore a draft</h2>
+					<h3>Wrap a native form</h3>
 					<p>
 						Wrap the first form in <code>&lt;form-saver&gt;</code>.
 						Type into it, pause briefly for autosave, and refresh
@@ -118,7 +119,7 @@
 					</p>
 					<div class="code-demo-pair">
 						<tabbed-interface data-demo-tabs presentation="linear">
-							<h3 data-demo-tab="code" hidden>Code</h3>
+							<h4 data-demo-tab="code" hidden>Code</h4>
 							<micro-lighter
 								class="code-panel"
 								language="html"
@@ -148,7 +149,7 @@
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
 							</micro-lighter>
-							<h3 data-demo-tab="live" hidden>Live example</h3>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
 							<div class="demo" data-demo-label="Live example">
 								<form-saver storage-key="demo:basic">
 									<form action="/contact" method="post">
@@ -223,7 +224,7 @@
 					</p>
 					<div class="code-demo-pair">
 						<tabbed-interface data-demo-tabs presentation="linear">
-							<h3 data-demo-tab="code" hidden>Code</h3>
+							<h4 data-demo-tab="code" hidden>Code</h4>
 							<micro-lighter
 								class="code-panel"
 								language="html"
@@ -255,7 +256,7 @@
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
 							</micro-lighter>
-							<h3 data-demo-tab="live" hidden>Live example</h3>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
 							<div class="demo" data-demo-label="Live example">
 								<form-saver
 									retain="name email"
@@ -321,7 +322,7 @@
 					</p>
 					<div class="code-demo-pair">
 						<tabbed-interface data-demo-tabs presentation="linear">
-							<h3 data-demo-tab="code" hidden>Code</h3>
+							<h4 data-demo-tab="code" hidden>Code</h4>
 							<micro-lighter
 								class="code-panel"
 								language="html"
@@ -355,7 +356,7 @@
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
 							</micro-lighter>
-							<h3 data-demo-tab="live" hidden>Live example</h3>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
 							<div class="demo" data-demo-label="Live example">
 								<form-saver
 									retain="name email"
@@ -407,7 +408,7 @@
 					</p>
 					<div class="code-demo-pair">
 						<tabbed-interface data-demo-tabs presentation="linear">
-							<h3 data-demo-tab="code" hidden>Code</h3>
+							<h4 data-demo-tab="code" hidden>Code</h4>
 							<micro-lighter
 								class="code-panel"
 								language="html"
@@ -433,7 +434,7 @@
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
 							</micro-lighter>
-							<h3 data-demo-tab="live" hidden>Live example</h3>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
 							<div class="demo" data-demo-label="Live example">
 								<form-saver
 									retain="name email"
@@ -479,13 +480,14 @@
 					<p>
 						Set <code>retain-choice-label</code> for the generated
 						checkbox. Translate your own field labels, buttons, and
-						<code>data-error</code> feedback separately. The code
-						and live example use French. The checkbox still controls
-						only post-submit retention.
+						<code>data-error</code> feedback separately. This French
+						example sets <code>lang="fr"</code> on its code and live
+						example. The checkbox still controls only post-submit
+						retention.
 					</p>
 					<div class="code-demo-pair">
 						<tabbed-interface data-demo-tabs presentation="linear">
-							<h3 data-demo-tab="code" hidden>Code</h3>
+							<h4 data-demo-tab="code" hidden>Code</h4>
 							<micro-lighter
 								class="code-panel"
 								language="html"
@@ -493,10 +495,10 @@
 								data-label="HTML"
 							>
 								<pre
-									aria-label="Code de conservation traduit"
-									tabindex="0"
 									lang="fr"
 									data-language="html"
+									aria-label="Code de conservation et de récupération du brouillon"
+									tabindex="0"
 								><code><mark>&lt;form-saver
   retain="name email"
   retain-choice
@@ -512,7 +514,7 @@
     data-error="Le stockage du brouillon est indisponible. Vos réponses restent dans le formulaire. Gardez une copie avant de quitter cette page."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
 							</micro-lighter>
-							<h3 data-demo-tab="live" hidden>Live example</h3>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
 							<div
 								class="demo"
 								data-demo-label="Exemple interactif"
@@ -572,7 +574,7 @@
 					</p>
 					<div class="code-demo-pair">
 						<tabbed-interface data-demo-tabs presentation="linear">
-							<h3 data-demo-tab="code" hidden>Code</h3>
+							<h4 data-demo-tab="code" hidden>Code</h4>
 							<micro-lighter
 								class="code-panel"
 								language="html"
@@ -610,7 +612,7 @@
     data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
 							</micro-lighter>
-							<h3 data-demo-tab="live" hidden>Live example</h3>
+							<h4 data-demo-tab="live" hidden>Live example</h4>
 							<div class="demo" data-demo-label="Live example">
 								<form-saver
 									retain="name email"
