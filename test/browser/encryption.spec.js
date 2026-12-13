@@ -1,10 +1,4 @@
-import { expect, test } from '@playwright/test';
-
-test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() =>
-		localStorage.setItem('web-component-demo-tabs', 'off'),
-	);
-});
+import { expect, test } from './fixtures.js';
 
 const key = 'demo:encrypted';
 

@@ -105,6 +105,8 @@ Use `h2` for the page’s main sections and `h3` for examples within a section.
 The shell gives `h2` sections a rule and larger spacing; nested `.demo-section`
 examples keep lighter spacing without another rule. Keep each main section’s
 `h2` as its direct child. Do not change heading levels just to get a visual style.
+Place each code/live pair after its example heading in the same container.
+The loader uses the nearest preceding heading to name that example’s tab group.
 
 The shared no-JavaScript check looks for useful fallback across the live
 examples, not just the first one. Do not add filler text or rearrange examples
@@ -157,6 +159,17 @@ If someone starts using a live example before the tabs module arrives, keep that
 panel selected and preserve focus rather than hiding their work. Remember
 interaction even if its control disappears, such as a removed reveal button.
 Stop tracking those initial interactions once loading succeeds or fails.
+The loader uses that short-lived interaction record to seed `default-tab` once
+after the module arrives, even if the saved preference is Off. Normal toggles
+only change `presentation`; the pinned component retains selection, keeps the
+focused section visible, and manages focus when tab controls disappear or return.
+They don’t rewrite an authored `default-tab`.
+
+The shell styles the component’s native `data-layout` output, including print,
+rather than keeping a separate presentation flag. A scoped
+`data-demo-tabs-panel` value tracks Code versus Live through the component’s
+change event only to match the selected tab’s colors to its panel. It doesn’t
+control selection or visibility.
 
 The toggle saves `web-component-demo-tabs` as `on` or `off` in `localStorage`.
 The preference applies to participating demos on the same origin, including

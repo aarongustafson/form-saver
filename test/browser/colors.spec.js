@@ -1,24 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { expectNativeFocus, readDemoStyles } from './demo-fixture.js';
 
 test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() =>
-		localStorage.setItem('web-component-demo-tabs', 'off'),
-	);
 	await page.route(
 		'https://cdn.jsdelivr.net/npm/microlighter@2.2.0/dist/**',
 		(route) => route.abort(),
-	);
-	await page.route(
-		'https://cdn.jsdelivr.net/npm/@aarongustafson/tabbed-interface@3.2.0/**',
-		async (route) =>
-			route.fulfill({
-				contentType: 'text/javascript',
-				body: await read(
-					`node_modules/@aarongustafson/tabbed-interface/${new URL(route.request().url()).pathname.split('/').at(-1)}`,
-				),
-			}),
 	);
 });
 
@@ -441,11 +428,6 @@ test('storage read denial has visible recovery without hiding the native form', 
 		};
 	});
 	await demo(page);
-	// With the saved preference blocked, tabs default to On.
-	await page
-		.getByRole('tab', { name: 'Live example', exact: true })
-		.first()
-		.click();
 	for (const feedback of await page
 		.locator('form-saver [role="status"]')
 		.all()) {

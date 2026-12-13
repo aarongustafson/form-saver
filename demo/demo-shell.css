@@ -39,8 +39,10 @@
 	grid-column: 1 / -1;
 }
 
-.code-demo-pair:not([data-demo-tabs-active])
-	> tabbed-interface[data-demo-tabs]::part(presentation) {
+.code-demo-pair
+	> tabbed-interface[data-demo-tabs]:not([data-layout='tabs'])::part(
+		presentation
+	) {
 	display: grid;
 	grid-template-columns: subgrid;
 	gap: inherit;
@@ -51,22 +53,22 @@
 	min-inline-size: 0;
 }
 
-.code-demo-pair[data-demo-tabs-active] {
+.code-demo-pair:has(> tabbed-interface[data-demo-tabs][data-layout='tabs']) {
 	grid-template-columns: minmax(0, 1fr);
-	--demo-tabs-border-color: CanvasText;
-	--demo-tabs-panel-min-block-size: 16rem;
 }
 
-[data-demo-tabs-active] > tabbed-interface {
+.code-demo-pair > tabbed-interface[data-demo-tabs][data-layout='tabs'] {
+	--demo-tabs-border-color: CanvasText;
+	--demo-tabs-panel-min-block-size: 16rem;
 	display: block;
 	min-inline-size: 0;
 }
 
-[data-demo-tabs-active] > tabbed-interface::part(tab) {
+tabbed-interface[data-demo-tabs][data-layout='tabs']::part(tab) {
 	border: 1px solid var(--demo-tabs-border-color);
 }
 
-[data-demo-tabs-active] > tabbed-interface::part(selected) {
+tabbed-interface[data-demo-tabs][data-layout='tabs']::part(selected) {
 	position: relative;
 	z-index: 1;
 	background: Canvas;
@@ -74,42 +76,39 @@
 	border-block-end-color: Canvas;
 }
 
-[data-demo-tabs-active]
-	> tabbed-interface[data-demo-tabs-panel='code']::part(selected) {
+tabbed-interface[data-demo-tabs][data-layout='tabs'][data-demo-tabs-panel='code']::part(
+		selected
+	) {
 	background: var(--syntax-background, Canvas);
 	color: var(--syntax-foreground, CanvasText);
 	border-block-end-color: var(--syntax-background, Canvas);
 }
 
-[data-demo-tabs-active] > tabbed-interface::part(tabpanel) {
+tabbed-interface[data-demo-tabs][data-layout='tabs']::part(tabpanel) {
 	min-block-size: var(--demo-tabs-panel-min-block-size);
 	padding: 0;
 	border: 0;
 	background: transparent;
 }
 
-[data-demo-tabs-active] > tabbed-interface > :is(.code-panel, .demo) {
+tabbed-interface[data-demo-tabs][data-layout='tabs'] > :is(.code-panel, .demo) {
 	min-block-size: var(--demo-tabs-panel-min-block-size);
 	border-color: var(--demo-tabs-border-color);
 	border-start-start-radius: 0;
 	border-start-end-radius: 0;
 }
 
-:where([data-demo-tabs-active] > tabbed-interface > .demo) {
+:where(tabbed-interface[data-demo-tabs][data-layout='tabs'] > .demo) {
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
 }
 
-[data-demo-tabs-active] .demo::before {
+tabbed-interface[data-demo-tabs][data-layout='tabs'] > .demo::before {
 	content: none;
 }
 
 @media print {
-	.code-demo-pair[data-demo-tabs-active] {
-		--demo-tabs-panel-min-block-size: 0px;
-	}
-
 	.demo-tabs-controls:not([hidden]) {
 		display: none;
 	}
