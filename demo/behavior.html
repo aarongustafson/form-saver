@@ -31,6 +31,36 @@
 				<a href="./esm.html">esm.sh example</a>
 				<a href="./unpkg.html">unpkg example</a>
 			</nav>
+			<div
+				id="demo-tabs-controls"
+				class="demo-tabs-controls"
+				hidden
+				data-code-label="Code"
+				data-live-label="Live example"
+				data-on-label="On"
+				data-off-label="Off"
+			>
+				<button
+					type="button"
+					aria-pressed="false"
+					aria-label="Use tabs for examples"
+				>
+					Use tabs for examples
+					<span data-tabs-state aria-hidden="true">Off</span>
+				</button>
+				<p>
+					Your choice is saved for other component demos on this site
+					that support tabs.
+				</p>
+			</div>
+			<p
+				id="demo-tabs-status"
+				class="enhancement-status"
+				role="status"
+				hidden
+				data-load-failure-message="Demo tabs could not load. Code and live examples remain available together."
+				data-preference-failure-message="Your browser could not save or read the tabs preference. Your choice still applies on this page."
+			></p>
 		</header>
 		<main id="main" tabindex="-1">
 			<p
@@ -92,16 +122,18 @@
 					for replacement and cleanup behavior.
 				</p>
 				<div class="code-demo-pair">
-					<micro-lighter
-						class="code-panel"
-						language="html"
-						controls="copy"
-						data-label="HTML"
-					>
-						<pre
-							aria-label="Connect behavior without storage hooks code 1"
-							tabindex="0"
-						><code><mark>&lt;form-saver
+					<tabbed-interface data-demo-tabs presentation="linear">
+						<h3 data-demo-tab="code" hidden>Code</h3>
+						<micro-lighter
+							class="code-panel"
+							language="html"
+							controls="copy"
+							data-label="HTML"
+						>
+							<pre
+								aria-label="Connect behavior without storage hooks code 1"
+								tabindex="0"
+							><code><mark>&lt;form-saver
   script="./writing-help.js"
   storage-key="demo:behavior"
 &gt;</mark>
@@ -124,43 +156,45 @@
   &lt;p class="draft-feedback" role="status"
     data-error="Draft storage or the behavior module is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
-					</micro-lighter>
-					<div class="demo" data-demo-label="Live example">
-						<form-saver
-							script="./writing-help.js"
-							storage-key="demo:behavior"
-						>
-							<form action="/contact" method="post">
-								<label for="message">Message</label>
-								<textarea
-									id="message"
-									name="message"
-								></textarea>
-								<button
-									type="button"
-									hidden
-									data-toggle-help
-									aria-controls="writing-tips"
-									aria-expanded="true"
-									data-show-label="Show writing tips"
-									data-hide-label="Hide writing tips"
-								>
-									Hide writing tips
-								</button>
-								<p id="writing-tips">
-									Describe what you tried and what you
-									expected. Don’t include passwords or other
-									sensitive details.
-								</p>
-								<button type="submit">Send</button>
-							</form>
-							<p
-								class="draft-feedback"
-								role="status"
-								data-error="Draft storage or the behavior module is unavailable. Your entered values remain in the form. Keep a copy before leaving."
-							></p>
-						</form-saver>
-					</div>
+						</micro-lighter>
+						<h3 data-demo-tab="live" hidden>Live example</h3>
+						<div class="demo" data-demo-label="Live example">
+							<form-saver
+								script="./writing-help.js"
+								storage-key="demo:behavior"
+							>
+								<form action="/contact" method="post">
+									<label for="message">Message</label>
+									<textarea
+										id="message"
+										name="message"
+									></textarea>
+									<button
+										type="button"
+										hidden
+										data-toggle-help
+										aria-controls="writing-tips"
+										aria-expanded="true"
+										data-show-label="Show writing tips"
+										data-hide-label="Hide writing tips"
+									>
+										Hide writing tips
+									</button>
+									<p id="writing-tips">
+										Describe what you tried and what you
+										expected. Don’t include passwords or
+										other sensitive details.
+									</p>
+									<button type="submit">Send</button>
+								</form>
+								<p
+									class="draft-feedback"
+									role="status"
+									data-error="Draft storage or the behavior module is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+								></p>
+							</form-saver>
+						</div>
+					</tabbed-interface>
 				</div>
 			</section>
 		</main>

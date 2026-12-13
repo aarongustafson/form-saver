@@ -68,6 +68,7 @@
 		"postversion": "git push --follow-tags"
 	},
 	"devDependencies": {
+		"@aarongustafson/tabbed-interface": "3.2.0",
 		"@open-wc/eslint-config": "^13.1.0",
 		"@playwright/test": "^1.58.2",
 		"@testing-library/dom": "^10.4.2",
@@ -77,10 +78,10 @@
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"happy-dom": "^21.0.4",
-		"prettier": "^3.9.9",
-		"vitest": "^5.0.5",
 		"microlighter": "2.2.0",
-		"typescript": "7.0.2"
+		"prettier": "^3.9.9",
+		"typescript": "7.0.2",
+		"vitest": "^5.0.5"
 	},
 	"publishConfig": {
 		"access": "public"

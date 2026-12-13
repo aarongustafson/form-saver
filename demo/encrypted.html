@@ -31,6 +31,36 @@
 				<a href="./esm.html">esm.sh example</a>
 				<a href="./unpkg.html">unpkg example</a>
 			</nav>
+			<div
+				id="demo-tabs-controls"
+				class="demo-tabs-controls"
+				hidden
+				data-code-label="Code"
+				data-live-label="Live example"
+				data-on-label="On"
+				data-off-label="Off"
+			>
+				<button
+					type="button"
+					aria-pressed="false"
+					aria-label="Use tabs for examples"
+				>
+					Use tabs for examples
+					<span data-tabs-state aria-hidden="true">Off</span>
+				</button>
+				<p>
+					Your choice is saved for other component demos on this site
+					that support tabs.
+				</p>
+			</div>
+			<p
+				id="demo-tabs-status"
+				class="enhancement-status"
+				role="status"
+				hidden
+				data-load-failure-message="Demo tabs could not load. Code and live examples remain available together."
+				data-preference-failure-message="Your browser could not save or read the tabs preference. Your choice still applies on this page."
+			></p>
 		</header>
 		<main id="main" tabindex="-1">
 			<p
@@ -112,16 +142,18 @@
 					HTTPS or localhost.
 				</p>
 				<div class="code-demo-pair">
-					<micro-lighter
-						class="code-panel"
-						language="html"
-						controls="copy"
-						data-label="HTML"
-					>
-						<pre
-							aria-label="Application-owned storage transformations code 1"
-							tabindex="0"
-						><code><mark>&lt;form-saver
+					<tabbed-interface data-demo-tabs presentation="linear">
+						<h3 data-demo-tab="code" hidden>Code</h3>
+						<micro-lighter
+							class="code-panel"
+							language="html"
+							controls="copy"
+							data-label="HTML"
+						>
+							<pre
+								aria-label="Application-owned storage transformations code 1"
+								tabindex="0"
+							><code><mark>&lt;form-saver
   script="./draft-storage.js"
   storage-key="demo:encrypted"
   retain="name email"
@@ -136,40 +168,45 @@
   &lt;p class="draft-feedback" role="status"
     data-error="Draft encryption or storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
-					</micro-lighter>
-					<div class="demo" data-demo-label="Live example">
-						<form-saver
-							script="./draft-storage.js"
-							storage-key="demo:encrypted"
-							retain="name email"
-							retain-choice
-						>
-							<form action="/contact" method="post">
-								<label>
-									Name
-									<input name="name" autocomplete="name" />
-								</label>
-								<label>
-									Email
-									<input
-										name="email"
-										type="email"
-										autocomplete="email"
-									/>
-								</label>
-								<label>
-									Message
-									<textarea name="message"></textarea>
-								</label>
-								<button type="submit">Send</button>
-							</form>
-							<p
-								class="draft-feedback"
-								role="status"
-								data-error="Draft encryption or storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
-							></p>
-						</form-saver>
-					</div>
+						</micro-lighter>
+						<h3 data-demo-tab="live" hidden>Live example</h3>
+						<div class="demo" data-demo-label="Live example">
+							<form-saver
+								script="./draft-storage.js"
+								storage-key="demo:encrypted"
+								retain="name email"
+								retain-choice
+							>
+								<form action="/contact" method="post">
+									<label>
+										Name
+										<input
+											name="name"
+											autocomplete="name"
+										/>
+									</label>
+									<label>
+										Email
+										<input
+											name="email"
+											type="email"
+											autocomplete="email"
+										/>
+									</label>
+									<label>
+										Message
+										<textarea name="message"></textarea>
+									</label>
+									<button type="submit">Send</button>
+								</form>
+								<p
+									class="draft-feedback"
+									role="status"
+									data-error="Draft encryption or storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+								></p>
+							</form-saver>
+						</div>
+					</tabbed-interface>
 				</div>
 			</section>
 		</main>
