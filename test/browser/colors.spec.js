@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { expectNativeFocus, readDemoStyles } from './demo-fixture.js';
 
 test.beforeEach(async ({ page }) => {
@@ -328,10 +328,12 @@ for (const file of ['index.html', 'esm.html', 'unpkg.html']) {
 			.poll(() =>
 				pair.evaluate((element) => {
 					const code = element
-						.querySelector(':scope > micro-lighter')
+						.querySelector(
+							':scope > tabbed-interface > micro-lighter',
+						)
 						.getBoundingClientRect();
 					const live = element
-						.querySelector(':scope > .demo')
+						.querySelector(':scope > tabbed-interface > .demo')
 						.getBoundingClientRect();
 					return code.right <= live.left + 1;
 				}),
@@ -347,10 +349,12 @@ for (const file of ['index.html', 'esm.html', 'unpkg.html']) {
 			.poll(() =>
 				pair.evaluate((element) => {
 					const code = element
-						.querySelector(':scope > micro-lighter')
+						.querySelector(
+							':scope > tabbed-interface > micro-lighter',
+						)
 						.getBoundingClientRect();
 					const live = element
-						.querySelector(':scope > .demo')
+						.querySelector(':scope > tabbed-interface > .demo')
 						.getBoundingClientRect();
 					return code.bottom <= live.top + 1;
 				}),
