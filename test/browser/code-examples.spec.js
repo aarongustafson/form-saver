@@ -258,10 +258,15 @@ test.describe('shared example tabs', () => {
 	}) => {
 		const names = await open(page, {
 			transformHtml: (html) =>
-				html.replace(
-					'<tabbed-interface data-demo-tabs',
-					'<tabbed-interface default-tab="0" data-demo-tabs',
-				),
+				html
+					.replace(
+						'<tabbed-interface data-demo-tabs',
+						'<tabbed-interface\n data-demo-tabs',
+					)
+					.replace(
+						/<tabbed-interface(?=\s[^>]*\bdata-demo-tabs[\s=>])/,
+						'<tabbed-interface default-tab="0"',
+					),
 		});
 		const host = pair(page).locator(':scope > tabbed-interface');
 		await expect(host).toHaveAttribute('default-tab', '0');
