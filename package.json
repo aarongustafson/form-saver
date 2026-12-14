@@ -1,6 +1,6 @@
 {
 	"name": "@aarongustafson/form-saver",
-	"version": "1.3.0",
+	"version": "1.4.0",
 	"description": "A web component that stores (and restores) values within the form it wraps",
 	"keywords": [
 		"html",
