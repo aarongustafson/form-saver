@@ -14,6 +14,7 @@ Use the standard `Attribute.inheritedFrom` metadata to identify the native
 interface that defines the attribute. For example, a component that consults
 `lang` for component-owned dictionary selection can describe that behavior as:
 
+<!-- prettier-ignore -->
 ```json
 {
   "name": "lang",

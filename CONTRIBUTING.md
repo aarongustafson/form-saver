@@ -96,6 +96,7 @@ specific behavioral role. Do not enumerate every global HTML attribute.
 When a documented attribute comes from a native interface, set
 `inheritedFrom` to that defining interface. For `lang`, use:
 
+<!-- prettier-ignore -->
 ```json
 "inheritedFrom": {
   "name": "HTMLElement",
