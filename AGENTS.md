@@ -20,3 +20,15 @@ Read [the demo editing guide](demo/README.md) before changing demos or their tes
 When working in a checkout that includes `SETUP.md`, follow that guide for
 template setup changes. Generated components retain this file and the
 demo guide, but do not retain the one-time setup material.
+
+<!-- native-attribute-guidance:start f993ea9cba69b3bd285b0896205c9c6c41228cca -->
+
+## Native attribute provenance
+
+- Keep Custom Elements Manifest metadata selective and behavior-focused. Document
+  only native attributes the runtime genuinely uses, preserve API provenance
+  with `inheritedFrom`, and follow the manifest guidance in
+  `WEB-COMPONENTS-BEST-PRACTICES.md`. Keep source/JSDoc and manifest descriptions
+  synchronized and add a focused contract test for manifest changes.
+
+<!-- native-attribute-guidance:end -->
