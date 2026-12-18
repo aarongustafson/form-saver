@@ -1,0 +1,93 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+
+const pullRequestEvent = (event) =>
+	new RegExp(`(?:\\[|,)\\s*${event}\\s*(?=,|\\])`);
+const draftJobGate =
+	/^ {8}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft$/m;
+
+it('runs CI for pull requests targeting any branch, including stacked PRs', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const trigger = workflow.match(
+		/^ {4}pull_request:([^\n]*(?:\n {8}[^\n]*)*)/m,
+	);
+	expect(trigger).not.toBeNull();
+	expect(trigger[1]).not.toMatch(/branches(?:-ignore)?:/);
+	expect(trigger[1]).toContain('types:');
+	for (const event of [
+		'opened',
+		'synchronize',
+		'reopened',
+		'ready_for_review',
+		'converted_to_draft',
+	])
+		expect(trigger[1]).toMatch(pullRequestEvent(event));
+});
+
+it('keeps draft checks small without dropping full ready, main, or manual checks', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const triggers = workflow.match(/^on:\n(?:[ \t].*\n|\n)*/m)?.[0];
+	expect(triggers).toBeDefined();
+	expect(triggers).toMatch(/^ {4}push:\n {8}branches: \[main\]$/m);
+	expect(triggers).toMatch(/^ {4}workflow_dispatch:$/m);
+	expect(workflow).toContain(
+		`node-version: \${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.draft && '["24.x"]' || '["22.x", "24.x", "26.x"]') }}`,
+	);
+	const jobs = ['browser'];
+	if (workflow.includes('\n    npm-12:\n')) jobs.push('npm-12');
+	for (const job of jobs) {
+		const body = workflow
+			.split(new RegExp(`^    ${job}:\\s*$`, 'm'))[1]
+			?.split(/^    [\w-]+:\s*$/m)[0];
+		expect(body, job).toMatch(draftJobGate);
+	}
+	expect(workflow).toContain(
+		"group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.number || github.run_id }}",
+	);
+	expect(workflow).toContain(
+		"cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+	);
+});
+
+it('runs lint once and uses coverage instead of a duplicate unit run', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const testJob = workflow
+		.split(/^    test:\s*$/m)[1]
+		.split(/^    [\w-]+:\s*$/m)[0];
+	expect(testJob).toMatch(
+		/name: Run linter\n\s+if: matrix\.node-version == '24\.x'\n\s+run: npm run lint/,
+	);
+	expect(testJob).toMatch(
+		/name: Run tests\n\s+if: matrix\.node-version != '22\.x'\n\s+run: npm run test:run/,
+	);
+	expect(testJob).toMatch(
+		/run: npm run test:coverage\n\s+if: matrix\.node-version == '22\.x'/,
+	);
+	expect(testJob).toMatch(/^ {8}timeout-minutes: 10$/m);
+	expect(testJob).toMatch(/^ {12}fail-fast: false$/m);
+	const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+	if (Object.hasOwn(scripts, 'test:types')) {
+		expect(testJob).toMatch(/^ {14}run: npm run test:types$/m);
+		expect(testJob.indexOf('run: npm run test:coverage')).toBeLessThan(
+			testJob.indexOf('run: npm run test:types'),
+		);
+	}
+});
+
+it('does not mistake reopened for the opened event', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const withoutOpened = workflow.replace(/^\s+opened,\r?\n/m, '');
+	expect(withoutOpened).not.toMatch(pullRequestEvent('opened'));
+});
+
+it('does not mistake a step-level draft guard for a job-level guard', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const body = workflow
+		.split(/^    browser:\s*$/m)[1]
+		.split(/^    [\w-]+:\s*$/m)[0];
+	const gate = body.match(/^ {8}if: .+$/m)[0].trim();
+	const stepGated = body
+		.replace(/^ {8}if: .+\n/m, '')
+		.replace(/^( {12}- uses: .+)$/m, `$1\n              ${gate}`);
+	expect(stepGated).not.toMatch(draftJobGate);
+});
