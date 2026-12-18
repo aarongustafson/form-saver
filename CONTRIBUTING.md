@@ -138,3 +138,6 @@ instead of running it twice. Superseded PR runs are cancelled, including when a
 pull request returns to draft; publication and deployment are unchanged. Skipped
 draft checks do not establish browser or release readiness. Wait for full checks
 on the final revision before merging.
+
+Non-PR CI runs use a unique group for each run. GitHub can replace pending runs
+in a shared group even when cancellation of running jobs is disabled.

@@ -36,7 +36,7 @@ it('keeps draft checks small without dropping full ready, main, or manual checks
 		);
 	}
 	expect(workflow).toContain(
-		'group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}',
+		'group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}',
 	);
 	expect(workflow).toContain(
 		"cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
