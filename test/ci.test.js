@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
+const pullRequestEvent = (event) =>
+	new RegExp(`(?:\\[|,)\\s*${event}\\s*(?=,|\\])`);
+const draftJobGate =
+	/^ {8}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft$/m;
+
 it('runs CI for pull requests targeting any branch, including stacked PRs', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 	const trigger = workflow.match(
@@ -16,7 +21,7 @@ it('runs CI for pull requests targeting any branch, including stacked PRs', () =
 		'ready_for_review',
 		'converted_to_draft',
 	])
-		expect(trigger[1]).toContain(event);
+		expect(trigger[1]).toMatch(pullRequestEvent(event));
 });
 
 it('keeps draft checks small without dropping full ready, main, or manual checks', () => {
@@ -31,9 +36,7 @@ it('keeps draft checks small without dropping full ready, main, or manual checks
 		const body = workflow
 			.split(new RegExp(`^    ${job}:\\s*$`, 'm'))[1]
 			?.split(/^    [\w-]+:\s*$/m)[0];
-		expect(body, job).toContain(
-			"if: github.event_name != 'pull_request' || !github.event.pull_request.draft",
-		);
+		expect(body, job).toMatch(draftJobGate);
 	}
 	expect(workflow).toContain(
 		'group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}',
@@ -57,4 +60,26 @@ it('runs lint once and uses coverage instead of a duplicate unit run', () => {
 	expect(testJob).toMatch(
 		/run: npm run test:coverage\n\s+if: matrix\.node-version == '22\.x'/,
 	);
+	if (testJob.includes('run: npm run test:types'))
+		expect(testJob.indexOf('run: npm run test:coverage')).toBeLessThan(
+			testJob.indexOf('run: npm run test:types'),
+		);
+});
+
+it('does not mistake reopened for the opened event', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const withoutOpened = workflow.replace(/^\s+opened,\r?\n/m, '');
+	expect(withoutOpened).not.toMatch(pullRequestEvent('opened'));
+});
+
+it('does not mistake a step-level draft guard for a job-level guard', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const body = workflow
+		.split(/^    browser:\s*$/m)[1]
+		.split(/^    [\w-]+:\s*$/m)[0];
+	const gate = body.match(/^ {8}if: .+$/m)[0].trim();
+	const stepGated = body
+		.replace(/^ {8}if: .+\n/m, '')
+		.replace(/^( {12}- uses: .+)$/m, `$1\n              ${gate}`);
+	expect(stepGated).not.toMatch(draftJobGate);
 });
