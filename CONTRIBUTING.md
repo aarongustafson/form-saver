@@ -141,3 +141,8 @@ on the final revision before merging.
 
 Non-PR CI runs use a unique group for each run. GitHub can replace pending runs
 in a shared group even when cancellation of running jobs is disabled.
+
+Only first attempts share a pull-request concurrency group. Retried runs use
+their own run ID so an older draft retry cannot cancel newer full verification.
+Matrix fail-fast is disabled so a failing Node version cannot cancel the other
+versions or suppress the only lint run.

@@ -26,7 +26,10 @@ it('runs CI for pull requests targeting any branch, including stacked PRs', () =
 
 it('keeps draft checks small without dropping full ready, main, or manual checks', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-	expect(workflow).toContain('workflow_dispatch:');
+	const triggers = workflow.match(/^on:\n(?:[ \t].*\n|\n)*/m)?.[0];
+	expect(triggers).toBeDefined();
+	expect(triggers).toMatch(/^ {4}push:\n {8}branches: \[main\]$/m);
+	expect(triggers).toMatch(/^ {4}workflow_dispatch:$/m);
 	expect(workflow).toContain(
 		`node-version: \${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.draft && '["24.x"]' || '["22.x", "24.x", "26.x"]') }}`,
 	);
@@ -39,7 +42,7 @@ it('keeps draft checks small without dropping full ready, main, or manual checks
 		expect(body, job).toMatch(draftJobGate);
 	}
 	expect(workflow).toContain(
-		'group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}',
+		"group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.number || github.run_id }}",
 	);
 	expect(workflow).toContain(
 		"cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
@@ -60,10 +63,15 @@ it('runs lint once and uses coverage instead of a duplicate unit run', () => {
 	expect(testJob).toMatch(
 		/run: npm run test:coverage\n\s+if: matrix\.node-version == '22\.x'/,
 	);
-	if (testJob.includes('run: npm run test:types'))
+	expect(testJob).toMatch(/^ {8}timeout-minutes: 10$/m);
+	expect(testJob).toMatch(/^ {12}fail-fast: false$/m);
+	const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+	if (Object.hasOwn(scripts, 'test:types')) {
+		expect(testJob).toMatch(/^ {14}run: npm run test:types$/m);
 		expect(testJob.indexOf('run: npm run test:coverage')).toBeLessThan(
 			testJob.indexOf('run: npm run test:types'),
 		);
+	}
 });
 
 it('does not mistake reopened for the opened event', () => {
