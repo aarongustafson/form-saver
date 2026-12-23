@@ -1,0 +1,31 @@
+{
+	"id": "unpkg-registration",
+	"title": "Explicit registration helper",
+	"description": "unpkg-registration/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Explicit registration helper code 1",
+		"live": "Live example"
+	},
+	"live": {
+		"html": "unpkg-registration/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"storybook": false,
+	"sources": [
+		{
+			"file": "unpkg/registration.html",
+			"language": "html",
+			"highlight": ["L1-L7"]
+		},
+		{
+			"file": "unpkg-registration/example.html",
+			"language": "html"
+		}
+	]
+}

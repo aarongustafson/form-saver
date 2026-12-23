@@ -28,7 +28,9 @@ createServer(async (request, response) => {
 	const path = resolve(root, `.${pathname}`);
 	if (
 		!path.startsWith(`${resolve(root)}${sep}`) ||
-		(!pathname.startsWith('/demo/') && !runtime.has(pathname)) ||
+		(!pathname.startsWith('/demo/') &&
+			!pathname.startsWith('/examples/') &&
+			!runtime.has(pathname)) ||
 		!types[extname(path)]
 	) {
 		response.writeHead(404).end();

@@ -1,0 +1,30 @@
+{
+	"id": "writing-help",
+	"title": "Connect behavior without storage hooks",
+	"description": "writing-help/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Connect behavior without storage hooks code 1",
+		"live": "Live example"
+	},
+	"live": {
+		"html": "writing-help/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"sources": [
+		{
+			"file": "behavior/registration.html",
+			"language": "html",
+			"highlight": ["L1-L5"]
+		},
+		{
+			"file": "writing-help/example.html",
+			"language": "html"
+		}
+	]
+}

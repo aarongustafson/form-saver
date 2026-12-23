@@ -35,7 +35,8 @@
 			"types": "./define.d.ts",
 			"import": "./define.js"
 		},
-		"./custom-elements.json": "./custom-elements.json"
+		"./custom-elements.json": "./custom-elements.json",
+		"./examples/catalog.json": "./examples/catalog.json"
 	},
 	"files": [
 		"form-saver.js",
@@ -44,6 +45,9 @@
 		"define.d.ts",
 		"index.js",
 		"custom-elements.json",
+		"examples/catalog.json",
+		"examples/feedback.js",
+		"examples/assets/",
 		"README.md",
 		"LICENSE"
 	],
@@ -58,13 +62,16 @@
 		"test:coverage": "vitest run --coverage",
 		"test:browser": "playwright test",
 		"demo:check": "node scripts/check-demo-shared.js",
-		"lint": "npm run demo:check && npm run lint:eslint && npm run lint:prettier",
+		"examples:build": "node scripts/build-examples.js",
+		"examples:check": "node scripts/build-examples.js --check",
+		"pages:build": "npm run examples:check && node scripts/build-pages.js",
+		"lint": "npm run demo:check && npm run examples:check && npm run lint:eslint && npm run lint:prettier",
 		"format": "npm run format:eslint && npm run format:prettier",
 		"lint:eslint": "eslint .",
 		"format:eslint": "eslint . --fix",
 		"lint:prettier": "prettier \"**/*.{js,ts,html,css,md,json,yml}\" --check --ignore-path .gitignore",
 		"format:prettier": "prettier \"**/*.{js,ts,html,css,md,json,yml}\" --write --ignore-path .gitignore",
-		"version": "node scripts/update-demo-versions.js && git add demo/esm.html",
+		"version": "node scripts/update-demo-versions.js && npm run examples:build -- --stage && git add examples/esm/registration.html",
 		"postversion": "git push --follow-tags"
 	},
 	"devDependencies": {
@@ -78,6 +85,7 @@
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"happy-dom": "^21.0.4",
+		"marked": "18.1.0",
 		"microlighter": "2.2.0",
 		"prettier": "^3.9.9",
 		"typescript": "7.0.2",

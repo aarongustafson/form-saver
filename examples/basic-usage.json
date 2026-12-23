@@ -1,0 +1,30 @@
+{
+	"id": "basic-usage",
+	"title": "Wrap a native form",
+	"description": "basic-usage/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Basic Usage code 1",
+		"live": "Live example"
+	},
+	"live": {
+		"html": "basic-usage/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"sources": [
+		{
+			"file": "index/registration.html",
+			"language": "html",
+			"highlight": ["L1-L5"]
+		},
+		{
+			"file": "basic-usage/example.html",
+			"language": "html"
+		}
+	]
+}

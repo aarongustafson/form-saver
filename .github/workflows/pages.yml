@@ -6,9 +6,16 @@ on:
         paths:
             - '.github/workflows/pages.yml'
             - 'demo/**'
-            - 'form-obfuscator.js'
+            - 'examples/**'
+            - 'scripts/build-examples.js'
+            - 'scripts/build-pages.js'
+            - 'package.json'
+            - 'package-lock.json'
+            - 'custom-elements.json'
+            - 'form-saver.js'
             - 'define.js'
             - 'index.js'
+            - 'README.md'
     workflow_dispatch:
 
 permissions:
@@ -21,30 +28,36 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v6
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - run: npm ci
+            - run: npm run pages:build
+
+            - name: Setup Pages
+              uses: actions/configure-pages@v6
+
+            - name: Upload artifact
+              # Keep the uploader compatible with deploy-pages@v5's artifact client.
+              uses: actions/upload-pages-artifact@v4
+              with:
+                  path: '_site'
+
     deploy:
+        needs: build
         environment:
             name: github-pages
             url: ${{ steps.deployment.outputs.page_url }}
         runs-on: ubuntu-latest
         steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-
-            - name: Convert README to index.html
-              run: |
-                  npx --yes marked --version
-                  echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>form-saver</title><style>body{max-width:800px;margin:2rem auto;padding:0 1rem;font-family:system-ui,-apple-system,sans-serif;line-height:1.6}code{background:#f4f4f4;padding:2px 6px;border-radius:3px}pre{background:#f4f4f4;padding:1rem;border-radius:5px;overflow-x:auto}pre code{background:none;padding:0}</style></head><body>' > index.html
-                  npx --yes marked README.md >> index.html
-                  echo '</body></html>' >> index.html
-
-            - name: Setup Pages
-              uses: actions/configure-pages@v4
-
-            - name: Upload artifact
-              uses: actions/upload-pages-artifact@v4
-              with:
-                  path: '.'
-
             - name: Deploy to GitHub Pages
               id: deployment
-              uses: actions/deploy-pages@v4
+              uses: actions/deploy-pages@v5

@@ -1,0 +1,24 @@
+<form-saver
+	retain="name email"
+	retain-choice=""
+	retain-choice-label="Conserver mes coordonnées pour la prochaine fois"
+	storage-key="demo:retain-choice-fr"
+>
+	<form action="/contact" method="post">
+		<label>Nom <input name="name" autocomplete="name" /></label>
+		<label
+			>Adresse e-mail
+			<input name="email" type="email" autocomplete="email"
+		/></label>
+		<label
+			>Message
+			<textarea name="message"></textarea>
+		</label>
+		<button type="submit">Envoyer</button>
+	</form>
+	<p
+		class="draft-feedback"
+		role="status"
+		data-error="Le stockage du brouillon est indisponible. Vos réponses restent dans le formulaire. Gardez une copie avant de quitter cette page."
+	></p>
+</form-saver>

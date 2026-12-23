@@ -12,13 +12,13 @@
 		<header>
 			<p class="eyebrow">Web component / behavior</p>
 			<h1>&lt;form-saver&gt;</h1>
-			<p class="lede">
+			<div class="lede">
 				<a
 					href="https://github.com/aarongustafson/form-saver/blob/main/README.md"
 					>README</a
 				>
 				· <a href="./index.html">All examples</a>
-			</p>
+			</div>
 			<nav aria-label="Component resources">
 				<a
 					href="https://github.com/aarongustafson/form-saver/blob/main/README.md"
@@ -28,13 +28,16 @@
 					>View on GitHub</a
 				>
 				<a href="./index.html">All examples</a>
+				<a href="./encrypted.html"
+					>Encrypted drafts - &lt;form-saver&gt;</a
+				>
 				<a href="./esm.html">esm.sh example</a>
 				<a href="./unpkg.html">unpkg example</a>
 			</nav>
 			<div
 				id="demo-tabs-controls"
 				class="demo-tabs-controls"
-				hidden
+				hidden=""
 				data-code-label="Code"
 				data-live-label="Live example"
 				data-on-label="On"
@@ -46,7 +49,7 @@
 					aria-label="Use tabs for examples"
 				>
 					Use tabs for examples
-					<span data-tabs-state aria-hidden="true">Off</span>
+					<span data-tabs-state="" aria-hidden="true">Off</span>
 				</button>
 				<p>
 					Your choice is saved for other component demos on this site
@@ -57,7 +60,7 @@
 				id="demo-tabs-status"
 				class="enhancement-status"
 				role="status"
-				hidden
+				hidden=""
 				data-load-failure-message="Demo tabs could not load. Code and live examples remain available together."
 				data-preference-failure-message="Your browser could not save or read the tabs preference. Your choice still applies on this page."
 			></p>
@@ -65,12 +68,12 @@
 		<main id="main" tabindex="-1">
 			<p
 				id="microlighter-status"
-				data-loading-message="Loading optional code highlighting and Copy controls."
-				data-failure-message="MicroLighter could not load. Code remains readable and selectable; the component loads independently."
-				data-theme-failure-message="Code highlighting and Copy controls are available, but the syntax theme could not load. The component loads independently."
 				class="enhancement-status"
 				role="status"
 				hidden
+				data-loading-message="Loading optional code highlighting and Copy controls."
+				data-failure-message="MicroLighter could not load. Code remains readable and selectable; the component loads independently."
+				data-theme-failure-message="Code highlighting and Copy controls are available, but the syntax theme could not load. The component loads independently."
 			></p>
 
 			<section class="demo-section" id="writing-help">
@@ -85,17 +88,21 @@
 				</p>
 				<p>
 					This
-					<a href="./writing-help.js">writing-help module</a> adds a
-					button to show or hide authored writing tips. It uses an
-					abort signal for its listener and returns a cleanup function
-					to restore the original presentation when the component
-					disconnects. Labels and help text come from the HTML.
+					<a href="../examples/assets/writing-help.js"
+						>writing-help module</a
+					>
+					adds a button to show or hide authored writing tips. It uses
+					an abort signal for its listener and returns a cleanup
+					function to restore the original presentation when the
+					component disconnects. Labels and help text come from the
+					HTML.
 				</p>
 				<p>
 					Use invented details. Drafts are still saved as plaintext in
-					this browser’s <code>localStorage</code>; scripts on this
-					origin can read them. Password and file controls are
-					excluded. This module does not encrypt them.
+					this browser’s
+					<code>localStorage</code>; scripts on this origin can read
+					them. Password and file controls are excluded. This module
+					does not encrypt them.
 				</p>
 				<p>
 					Without JavaScript, the writing tips stay visible and the
@@ -107,11 +114,13 @@
 				</p>
 				<p>
 					Save
-					<a href="./writing-help.js">the complete module</a> beside
-					your page and register <code>&lt;form-saver&gt;</code> with
-					<code>define.js</code>. Initialization finishes before
-					drafts are restored or saved. Don’t await
-					<code>saveFormState()</code> or
+					<a href="../examples/assets/writing-help.js"
+						>the complete module</a
+					>
+					beside your page and register
+					<code>&lt;form-saver&gt;</code> with <code>define.js</code>.
+					Initialization finishes before drafts are restored or saved.
+					Don’t await <code>saveFormState()</code> or
 					<code>restoreFormState()</code> inside
 					<code>initialize()</code>—those methods wait for it,
 					creating a circular wait. See the
@@ -121,6 +130,7 @@
 					>
 					for replacement and cleanup behavior.
 				</p>
+
 				<div class="code-demo-pair">
 					<tabbed-interface data-demo-tabs presentation="linear">
 						<h3 data-demo-tab="code" hidden>Code</h3>
@@ -131,36 +141,50 @@
 							data-label="HTML"
 						>
 							<pre
-								aria-label="Connect behavior without storage hooks code 1"
 								tabindex="0"
-							><code><mark>&lt;form-saver
-  script="./writing-help.js"
-  storage-key="demo:behavior"
+								aria-label="Connect behavior without storage hooks code 1"
+								data-language="html"
+							><code><mark>&lt;script type=&quot;module&quot;&gt;</mark>
+<mark>  import { mount } from '../examples/feedback.js';</mark>
+<mark>  mount(document);</mark>
+<mark>  await import('../define.js');</mark>
+<mark>&lt;/script&gt;</mark>
+
+<mark>&lt;form-saver
+  script=&quot;../examples/assets/writing-help.js&quot;
+  storage-key=&quot;demo:behavior&quot;
 &gt;</mark>
-  &lt;form action="/contact" method="post"&gt;
-    &lt;label for="message"&gt;Message&lt;/label&gt;
-    &lt;textarea id="message" name="message"&gt;&lt;/textarea&gt;
-    &lt;button type="button" hidden
-      data-toggle-help aria-controls="writing-tips"
-      aria-expanded="true"
-      data-show-label="Show writing tips"
-      data-hide-label="Hide writing tips"&gt;
+  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;
+    &lt;label for=&quot;message&quot;&gt;Message&lt;/label&gt;
+    &lt;textarea id=&quot;message&quot; name=&quot;message&quot;&gt;&lt;/textarea&gt;
+    &lt;button
+      type=&quot;button&quot;
+      hidden=&quot;&quot;
+      data-toggle-help=&quot;&quot;
+      aria-controls=&quot;writing-tips&quot;
+      aria-expanded=&quot;true&quot;
+      data-show-label=&quot;Show writing tips&quot;
+      data-hide-label=&quot;Hide writing tips&quot;
+    &gt;
       Hide writing tips
     &lt;/button&gt;
-    &lt;p id="writing-tips"&gt;
-      Describe what you tried and what you expected.
-      Don’t include passwords or other sensitive details.
+    &lt;p id=&quot;writing-tips&quot;&gt;
+      Describe what you tried and what you expected. Don’t include
+      passwords or other sensitive details.
     &lt;/p&gt;
-    &lt;button type="submit"&gt;Send&lt;/button&gt;
+    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;
   &lt;/form&gt;
-  &lt;p class="draft-feedback" role="status"
-    data-error="Draft storage or the behavior module is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
+  &lt;p
+    class=&quot;draft-feedback&quot;
+    role=&quot;status&quot;
+    data-error=&quot;Draft storage or the behavior module is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;
+  &gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
 						</micro-lighter>
 						<h3 data-demo-tab="live" hidden>Live example</h3>
 						<div class="demo" data-demo-label="Live example">
 							<form-saver
-								script="./writing-help.js"
+								script="../examples/assets/writing-help.js"
 								storage-key="demo:behavior"
 							>
 								<form action="/contact" method="post">
@@ -171,8 +195,8 @@
 									></textarea>
 									<button
 										type="button"
-										hidden
-										data-toggle-help
+										hidden=""
+										data-toggle-help=""
 										aria-controls="writing-tips"
 										aria-expanded="true"
 										data-show-label="Show writing tips"
@@ -197,18 +221,30 @@
 					</tabbed-interface>
 				</div>
 			</section>
+			<section class="api-reference">
+				<h2>API Reference</h2>
+				<p>
+					For complete documentation of attributes, events, and
+					browser support, see the
+					<a
+						href="https://github.com/aarongustafson/form-saver/blob/main/README.md"
+						>README</a
+					>.
+				</p>
+			</section>
 		</main>
 		<footer>
 			<p>
 				Made with ❤️ by
 				<a href="https://github.com/aarongustafson">Aaron Gustafson</a>.
-				View the source on
-				<a href="https://github.com/aarongustafson/form-saver">GitHub</a
-				>.
 			</p>
 		</footer>
-		<script src="./feedback.js" type="module"></script>
-		<script src="../define.js" type="module"></script>
+		<script type="module">
+			import { mount } from '../examples/feedback.js';
+			mount(document);
+			await import('../define.js');
+		</script>
+		<script type="module" src="./example-behaviors.js"></script>
 		<script type="module" src="./code-examples.js"></script>
 	</body>
 </html>

@@ -1,0 +1,14 @@
+<form-saver storage-key="demo:esm">
+	<form action="/demo-contact" method="post">
+		<label>Name <input name="name" autocomplete="name" /></label>
+		<label
+			>Email <input name="email" type="email" autocomplete="email"
+		/></label>
+		<button type="submit">Send</button>
+	</form>
+	<p
+		class="draft-feedback"
+		role="status"
+		data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+	></p>
+</form-saver>

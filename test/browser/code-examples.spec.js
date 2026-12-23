@@ -201,7 +201,7 @@ test.describe('shared example tabs', () => {
 			transformHtml: (html) =>
 				html.replace(
 					/(<div\s+class="demo"[^>]*>)/,
-					'$1<pre><code>Code inside the live example</code></pre>',
+					'$1<pre><code>Code inside the live example</code></pre><label>Your draft<textarea></textarea></label>',
 				),
 		});
 		await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
@@ -249,7 +249,7 @@ test.describe('shared example tabs', () => {
 				.evaluate((element, saved) => element === saved, original),
 		).toBe(true);
 		await expect(
-			pair(page).getByRole('textbox', { name: 'Draft' }),
+			pair(page).getByRole('textbox', { name: 'Draft', exact: true }),
 		).toHaveValue('Keep this draft');
 	});
 
@@ -460,6 +460,21 @@ test.describe('shared example tabs', () => {
 				)
 				.toBe(true);
 		}
+	});
+
+	test('waits for asynchronous live content to finish reflowing', async ({
+		page,
+	}) => {
+		await open(page);
+		await toggle(page).click();
+		await pair(page).evaluate((element) => {
+			const content = document.createElement('div');
+			content.style.inlineSize = '200vw';
+			content.textContent = 'Content awaiting layout.';
+			element.querySelector('.demo').append(content);
+			setTimeout(() => (content.style.inlineSize = '100%'), 200);
+		});
+		await expectPairLayout(pair(page), 1280);
 	});
 
 	test('supports translated authored controls, tab names, and storage feedback', async ({

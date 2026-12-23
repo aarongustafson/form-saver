@@ -1,0 +1,25 @@
+{
+	"id": "retention-placement",
+	"title": "Custom placement: retain-choice-container",
+	"description": "retention-placement/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Custom placement: retain-choice-container code 5",
+		"live": "Live example"
+	},
+	"live": {
+		"html": "retention-placement/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"sources": [
+		{
+			"file": "retention-placement/example.html",
+			"language": "html"
+		}
+	]
+}

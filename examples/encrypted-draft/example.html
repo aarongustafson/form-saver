@@ -1,0 +1,27 @@
+<form-saver
+	script="../examples/assets/draft-storage.js"
+	storage-key="demo:encrypted"
+	retain="name email"
+	retain-choice=""
+>
+	<form action="/contact" method="post">
+		<label>
+			Name
+			<input name="name" autocomplete="name" />
+		</label>
+		<label>
+			Email
+			<input name="email" type="email" autocomplete="email" />
+		</label>
+		<label>
+			Message
+			<textarea name="message"></textarea>
+		</label>
+		<button type="submit">Send</button>
+	</form>
+	<p
+		class="draft-feedback"
+		role="status"
+		data-error="Draft encryption or storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+	></p>
+</form-saver>

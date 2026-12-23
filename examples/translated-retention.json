@@ -1,0 +1,25 @@
+{
+	"id": "translated-retention",
+	"title": "Translate the checkbox and recovery message",
+	"description": "translated-retention/description.html",
+	"lang": "fr",
+	"dir": "ltr",
+	"labels": {
+		"code": "Code de conservation et de récupération du brouillon",
+		"live": "Exemple interactif"
+	},
+	"live": {
+		"html": "translated-retention/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"sources": [
+		{
+			"file": "translated-retention/example.html",
+			"language": "html"
+		}
+	]
+}

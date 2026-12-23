@@ -1,0 +1,41 @@
+<p>
+	The <code>script</code> attribute loads an application behavior module. Its
+	optional
+	<code>initialize(element, { signal })</code>
+	export can connect any form behavior; it doesn’t have to configure
+	<code>beforeSave</code> or <code>beforeRestore</code>.
+</p>
+<p>
+	This
+	<a href="../examples/assets/writing-help.js">writing-help module</a> adds a
+	button to show or hide authored writing tips. It uses an abort signal for
+	its listener and returns a cleanup function to restore the original
+	presentation when the component disconnects. Labels and help text come from
+	the HTML.
+</p>
+<p>
+	Use invented details. Drafts are still saved as plaintext in this browser’s
+	<code>localStorage</code>; scripts on this origin can read them. Password
+	and file controls are excluded. This module does not encrypt them.
+</p>
+<p>
+	Without JavaScript, the writing tips stay visible and the native form
+	remains usable, but drafts aren’t saved. If the behavior module fails, the
+	tips remain available and persistence is blocked. Keep a copy before
+	leaving. The
+	<code>/contact</code> endpoint is a placeholder, not a submission service.
+</p>
+<p>
+	Save
+	<a href="../examples/assets/writing-help.js">the complete module</a> beside
+	your page and register <code>&lt;form-saver&gt;</code> with
+	<code>define.js</code>. Initialization finishes before drafts are restored
+	or saved. Don’t await <code>saveFormState()</code> or
+	<code>restoreFormState()</code> inside <code>initialize()</code>—those
+	methods wait for it, creating a circular wait. See the
+	<a
+		href="https://github.com/aarongustafson/form-saver/blob/main/README.md#behavior-modules"
+		>module lifecycle reference</a
+	>
+	for replacement and cleanup behavior.
+</p>

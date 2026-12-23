@@ -12,13 +12,13 @@
 		<header>
 			<p class="eyebrow">Web component / encrypted</p>
 			<h1>&lt;form-saver&gt;</h1>
-			<p class="lede">
+			<div class="lede">
 				<a
 					href="https://github.com/aarongustafson/form-saver/blob/main/README.md"
 					>README</a
 				>
 				· <a href="./index.html">All examples</a>
-			</p>
+			</div>
 			<nav aria-label="Component resources">
 				<a
 					href="https://github.com/aarongustafson/form-saver/blob/main/README.md"
@@ -28,13 +28,16 @@
 					>View on GitHub</a
 				>
 				<a href="./index.html">All examples</a>
+				<a href="./behavior.html"
+					>Behavior modules - &lt;form-saver&gt;</a
+				>
 				<a href="./esm.html">esm.sh example</a>
 				<a href="./unpkg.html">unpkg example</a>
 			</nav>
 			<div
 				id="demo-tabs-controls"
 				class="demo-tabs-controls"
-				hidden
+				hidden=""
 				data-code-label="Code"
 				data-live-label="Live example"
 				data-on-label="On"
@@ -46,7 +49,7 @@
 					aria-label="Use tabs for examples"
 				>
 					Use tabs for examples
-					<span data-tabs-state aria-hidden="true">Off</span>
+					<span data-tabs-state="" aria-hidden="true">Off</span>
 				</button>
 				<p>
 					Your choice is saved for other component demos on this site
@@ -57,7 +60,7 @@
 				id="demo-tabs-status"
 				class="enhancement-status"
 				role="status"
-				hidden
+				hidden=""
 				data-load-failure-message="Demo tabs could not load. Code and live examples remain available together."
 				data-preference-failure-message="Your browser could not save or read the tabs preference. Your choice still applies on this page."
 			></p>
@@ -65,12 +68,12 @@
 		<main id="main" tabindex="-1">
 			<p
 				id="microlighter-status"
-				data-loading-message="Loading optional code highlighting and Copy controls."
-				data-failure-message="MicroLighter could not load. Code remains readable and selectable; the component loads independently."
-				data-theme-failure-message="Code highlighting and Copy controls are available, but the syntax theme could not load. The component loads independently."
 				class="enhancement-status"
 				role="status"
 				hidden
+				data-loading-message="Loading optional code highlighting and Copy controls."
+				data-failure-message="MicroLighter could not load. Code remains readable and selectable; the component loads independently."
+				data-theme-failure-message="Code highlighting and Copy controls are available, but the syntax theme could not load. The component loads independently."
 			></p>
 
 			<section class="demo-section" id="encrypted-draft">
@@ -94,13 +97,17 @@
 					reload to restore it. Inspect the
 					<code>demo:encrypted</code> localStorage entry to see the
 					version, algorithm, fresh IV, and ciphertext instead of
-					field values. The <a href="./draft-storage.js">module</a>
+					field values. The
+					<a href="../examples/assets/draft-storage.js">module</a>
 					uses Web Crypto AES-GCM in your browser without sending
 					values or keys. The native form still submits to its
 					<code>action</code> when you press Send.
 				</p>
 				<p>
-					Save <a href="./draft-storage.js">the complete module</a>
+					Save
+					<a href="../examples/assets/draft-storage.js"
+						>the complete module</a
+					>
 					beside your page and register the component with
 					<code>define.js</code>. If loading or a transformation
 					fails, the component reports an error; it doesn’t retry with
@@ -115,10 +122,11 @@
 					for ordering, replacement, and navigation limits.
 				</p>
 				<p>
-					The <a href="./feedback.js">feedback module</a> displays the
-					authored <code>data-error</code> message below the form.
-					Load it before registration to catch initial errors.
-					Translate this text and the checkbox’s
+					The
+					<a href="../examples/feedback.js">feedback module</a>
+					displays the authored <code>data-error</code> message below
+					the form. Load it before registration to catch initial
+					errors. Translate this text and the checkbox’s
 					<code>retain-choice-label</code> for your application.
 				</p>
 				<p>
@@ -132,15 +140,16 @@
 				<p>
 					The retention checkbox controls stored fields during
 					post-submit cleanup, not consent to autosave while typing.
-					An uncanceled submit followed by <code>pagehide</code> is
-					not confirmation of server acceptance. Asynchronous saves
-					may not finish if you immediately close or leave the page.
-					Without JavaScript, or if the module fails, the native form
-					remains usable but drafts are not saved. Keep a copy before
-					leaving. The <code>/contact</code> endpoint is a
-					placeholder, not a submission service. Web Crypto requires
-					HTTPS or localhost.
+					An uncanceled submit followed by
+					<code>pagehide</code> is not confirmation of server
+					acceptance. Asynchronous saves may not finish if you
+					immediately close or leave the page. Without JavaScript, or
+					if the module fails, the native form remains usable but
+					drafts are not saved. Keep a copy before leaving. The
+					<code>/contact</code> endpoint is a placeholder, not a
+					submission service. Web Crypto requires HTTPS or localhost.
 				</p>
+
 				<div class="code-demo-pair">
 					<tabbed-interface data-demo-tabs presentation="linear">
 						<h3 data-demo-tab="code" hidden>Code</h3>
@@ -151,31 +160,50 @@
 							data-label="HTML"
 						>
 							<pre
-								aria-label="Application-owned storage transformations code 1"
 								tabindex="0"
-							><code><mark>&lt;form-saver
-  script="./draft-storage.js"
-  storage-key="demo:encrypted"
-  retain="name email"
-  retain-choice
+								aria-label="Application-owned storage transformations code 1"
+								data-language="html"
+							><code><mark>&lt;script type=&quot;module&quot;&gt;</mark>
+<mark>  import { mount } from '../examples/feedback.js';</mark>
+<mark>  mount(document);</mark>
+<mark>  await import('../define.js');</mark>
+<mark>&lt;/script&gt;</mark>
+
+<mark>&lt;form-saver
+  script=&quot;../examples/assets/draft-storage.js&quot;
+  storage-key=&quot;demo:encrypted&quot;
+  retain=&quot;name email&quot;
+  retain-choice=&quot;&quot;
 &gt;</mark>
-  &lt;form action="/contact" method="post"&gt;
-    &lt;label&gt;Name &lt;input name="name" autocomplete="name" /&gt;&lt;/label&gt;
-    &lt;label&gt;Email &lt;input name="email" type="email" autocomplete="email" /&gt;&lt;/label&gt;
-    &lt;label&gt;Message &lt;textarea name="message"&gt;&lt;/textarea&gt;&lt;/label&gt;
-    &lt;button type="submit"&gt;Send&lt;/button&gt;
+  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;
+    &lt;label&gt;
+      Name
+      &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;
+    &lt;/label&gt;
+    &lt;label&gt;
+      Email
+      &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot; /&gt;
+    &lt;/label&gt;
+    &lt;label&gt;
+      Message
+      &lt;textarea name=&quot;message&quot;&gt;&lt;/textarea&gt;
+    &lt;/label&gt;
+    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;
   &lt;/form&gt;
-  &lt;p class="draft-feedback" role="status"
-    data-error="Draft encryption or storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
+  &lt;p
+    class=&quot;draft-feedback&quot;
+    role=&quot;status&quot;
+    data-error=&quot;Draft encryption or storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;
+  &gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
 						</micro-lighter>
 						<h3 data-demo-tab="live" hidden>Live example</h3>
 						<div class="demo" data-demo-label="Live example">
 							<form-saver
-								script="./draft-storage.js"
+								script="../examples/assets/draft-storage.js"
 								storage-key="demo:encrypted"
 								retain="name email"
-								retain-choice
+								retain-choice=""
 							>
 								<form action="/contact" method="post">
 									<label>
@@ -209,18 +237,30 @@
 					</tabbed-interface>
 				</div>
 			</section>
+			<section class="api-reference">
+				<h2>API Reference</h2>
+				<p>
+					For complete documentation of attributes, events, and
+					browser support, see the
+					<a
+						href="https://github.com/aarongustafson/form-saver/blob/main/README.md"
+						>README</a
+					>.
+				</p>
+			</section>
 		</main>
 		<footer>
 			<p>
 				Made with ❤️ by
 				<a href="https://github.com/aarongustafson">Aaron Gustafson</a>.
-				View the source on
-				<a href="https://github.com/aarongustafson/form-saver">GitHub</a
-				>.
 			</p>
 		</footer>
-		<script src="./feedback.js" type="module"></script>
-		<script src="../define.js" type="module"></script>
+		<script type="module">
+			import { mount } from '../examples/feedback.js';
+			mount(document);
+			await import('../define.js');
+		</script>
+		<script type="module" src="./example-behaviors.js"></script>
 		<script type="module" src="./code-examples.js"></script>
 	</body>
 </html>

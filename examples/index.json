@@ -1,0 +1,113 @@
+{
+	"schemaVersion": 1,
+	"repository": "aarongustafson/form-saver",
+	"component": {
+		"package": "@aarongustafson/form-saver",
+		"tagName": "form-saver",
+		"registrationExport": "./define.js"
+	},
+	"publicFiles": [
+		"index.js",
+		"define.js",
+		"form-saver.js",
+		"custom-elements.json"
+	],
+	"styles": ["styles.css"],
+	"assets": [
+		{
+			"file": "assets/writing-help.js",
+			"output": "examples/assets/writing-help.js"
+		},
+		{
+			"file": "assets/draft-storage.js",
+			"output": "examples/assets/draft-storage.js"
+		}
+	],
+	"pages": [
+		{
+			"output": "demo/index.html",
+			"title": "<form-saver> Web Component Demo",
+			"eyebrow": "Web component / Examples",
+			"introduction": "index-introduction.html",
+			"notice": "index-notice.html",
+			"registration": "index/registration.html",
+			"sections": [
+				{
+					"id": "basic-example",
+					"title": "Save and restore a draft",
+					"description": "basic-example.html",
+					"examples": ["basic-usage.json"]
+				},
+				{
+					"id": "retaining-fields",
+					"title": "Retaining specific fields",
+					"description": "retaining-fields.html",
+					"examples": ["retain-selected-fields.json"]
+				},
+				{
+					"id": "retention-choices",
+					"title": "Let people choose post-submit retention",
+					"description": "retention-choices.html",
+					"examples": [
+						"retention-opt-in.json",
+						"retention-label.json",
+						"translated-retention.json",
+						"retention-placement.json"
+					]
+				}
+			]
+		},
+		{
+			"output": "demo/behavior.html",
+			"title": "Behavior modules - <form-saver>",
+			"eyebrow": "Web component / behavior",
+			"introduction": "behavior-introduction.html",
+			"notice": "behavior-notice.html",
+			"registration": "behavior/registration.html",
+			"sections": [
+				{
+					"example": "writing-help.json"
+				}
+			]
+		},
+		{
+			"output": "demo/encrypted.html",
+			"title": "Encrypted drafts - <form-saver>",
+			"eyebrow": "Web component / encrypted",
+			"introduction": "encrypted-introduction.html",
+			"notice": "encrypted-notice.html",
+			"registration": "encrypted/registration.html",
+			"sections": [
+				{
+					"example": "encrypted-draft.json"
+				}
+			]
+		},
+		{
+			"output": "demo/esm.html",
+			"title": "form-saver via esm.sh",
+			"eyebrow": "Web component / esm",
+			"introduction": "esm-introduction.html",
+			"notice": "esm-notice.html",
+			"registration": "esm/registration.html",
+			"sections": [
+				{
+					"example": "esm-class-import.json"
+				}
+			]
+		},
+		{
+			"output": "demo/unpkg.html",
+			"title": "form-saver via unpkg",
+			"eyebrow": "Web component / unpkg",
+			"introduction": "unpkg-introduction.html",
+			"notice": "unpkg-notice.html",
+			"registration": "unpkg/registration.html",
+			"sections": [
+				{
+					"example": "unpkg-registration.json"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,25 @@
+{
+	"id": "retain-selected-fields",
+	"title": "Using the retain attribute",
+	"description": "retain-selected-fields/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Using the retain attribute code 2",
+		"live": "Live example"
+	},
+	"live": {
+		"html": "retain-selected-fields/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"sources": [
+		{
+			"file": "retain-selected-fields/example.html",
+			"language": "html"
+		}
+	]
+}

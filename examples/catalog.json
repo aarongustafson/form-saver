@@ -1,0 +1,368 @@
+{
+	"schemaVersion": 1,
+	"repository": "aarongustafson/form-saver",
+	"component": {
+		"package": "@aarongustafson/form-saver",
+		"tagName": "form-saver",
+		"registrationExport": "./define.js",
+		"version": "1.4.0"
+	},
+	"styles": "form-saver {\n\tdisplay: block;\n}\n\n.draft-feedback {\n\tmargin: 0;\n}\n\n.draft-feedback:not(:empty) {\n\tbackground: Canvas;\n\tcolor: CanvasText;\n\tborder-inline-start: 3px solid currentColor;\n\tpadding-inline-start: 0.75rem;\n\tmargin-block: 1rem;\n}\n",
+	"publicFiles": [
+		"index.js",
+		"define.js",
+		"form-saver.js",
+		"custom-elements.json"
+	],
+	"examples": [
+		{
+			"id": "basic-usage",
+			"title": "Wrap a native form",
+			"description": "<p>\n\tWrap the first form in <code>&lt;form-saver&gt;</code>. Type into it, pause\n\tbriefly for autosave, and refresh the page to see values restored.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": { "code": "Basic Usage code 1", "live": "Live example" },
+			"live": {
+				"html": "basic-usage/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"sources": [
+				{
+					"file": "index/registration.html",
+					"language": "html",
+					"code": "<script type=\"module\">\n  import { mount } from '../examples/feedback.js';\n  mount(document);\n  await import('../define.js');\n</script>",
+					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;</mark>\n<mark>  import { mount } from '../examples/feedback.js';</mark>\n<mark>  mount(document);</mark>\n<mark>  await import('../define.js');</mark>\n<mark>&lt;/script&gt;</mark>"
+				},
+				{
+					"file": "basic-usage/example.html",
+					"language": "html",
+					"code": "<form-saver storage-key=\"demo:basic\">\n  <form action=\"/contact\" method=\"post\">\n    <label>\n      Name\n      <input name=\"name\" autocomplete=\"name\" />\n    </label>\n    <label>\n      Email\n      <input name=\"email\" type=\"email\" autocomplete=\"email\" />\n    </label>\n    <label>\n      Message\n      <textarea name=\"message\"></textarea>\n    </label>\n    <button type=\"submit\">Send</button>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver storage-key=&quot;demo:basic&quot;&gt;</mark>\n  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;\n    &lt;label&gt;\n      Name\n      &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Email\n      &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Message\n      &lt;textarea name=&quot;message&quot;&gt;&lt;/textarea&gt;\n    &lt;/label&gt;\n    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver storage-key=\"demo:basic\">\n\t<form action=\"/contact\" method=\"post\">\n\t\t<label>\n\t\t\tName\n\t\t\t<input name=\"name\" autocomplete=\"name\" />\n\t\t</label>\n\t\t<label>\n\t\t\tEmail\n\t\t\t<input name=\"email\" type=\"email\" autocomplete=\"email\" />\n\t\t</label>\n\t\t<label>\n\t\t\tMessage\n\t\t\t<textarea name=\"message\"></textarea>\n\t\t</label>\n\t\t<button type=\"submit\">Send</button>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "retain-selected-fields",
+			"title": "Using the retain attribute",
+			"description": "<p>\n\tAfter a submit followed by leaving this page, return to this example. The\n\t<strong>Name</strong> and <strong>Email</strong> fields can be restored;\n\t<strong>Message</strong> is not retained. The placeholder endpoint cannot\n\tconfirm delivery.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Using the retain attribute code 2",
+				"live": "Live example"
+			},
+			"live": {
+				"html": "retain-selected-fields/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"sources": [
+				{
+					"file": "retain-selected-fields/example.html",
+					"language": "html",
+					"code": "<form-saver retain=\"name email\" storage-key=\"demo:retain-fields\">\n  <form action=\"/contact\" method=\"post\">\n    <label>\n      Name\n      <input name=\"name\" autocomplete=\"name\" />\n    </label>\n    <label>\n      Email\n      <input name=\"email\" type=\"email\" autocomplete=\"email\" />\n    </label>\n    <label>\n      Message\n      <textarea name=\"message\"></textarea>\n    </label>\n    <button type=\"submit\">Send</button>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver retain=&quot;name email&quot; storage-key=&quot;demo:retain-fields&quot;&gt;</mark>\n  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;\n    &lt;label&gt;\n      Name\n      &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Email\n      &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Message\n      &lt;textarea name=&quot;message&quot;&gt;&lt;/textarea&gt;\n    &lt;/label&gt;\n    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver retain=\"name email\" storage-key=\"demo:retain-fields\">\n\t<form action=\"/contact\" method=\"post\">\n\t\t<label>\n\t\t\tName\n\t\t\t<input name=\"name\" autocomplete=\"name\" />\n\t\t</label>\n\t\t<label>\n\t\t\tEmail\n\t\t\t<input name=\"email\" type=\"email\" autocomplete=\"email\" />\n\t\t</label>\n\t\t<label>\n\t\t\tMessage\n\t\t\t<textarea name=\"message\"></textarea>\n\t\t</label>\n\t\t<button type=\"submit\">Send</button>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "retention-opt-in",
+			"title": "Simple opt-in: retain-choice",
+			"description": "<p>\n\tAdd <code>retain-choice</code> alongside <code>retain</code> and\n\t<code>&lt;form-saver&gt;</code>\n\twill automatically inject a labelled checkbox directly before the submit\n\tbutton. The default label is “Store my contact information for later”.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Simple opt-in: retain-choice code 3",
+				"live": "Live example"
+			},
+			"live": {
+				"html": "retention-opt-in/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"sources": [
+				{
+					"file": "retention-opt-in/example.html",
+					"language": "html",
+					"code": "<form-saver\n  retain=\"name email\"\n  retain-choice=\"\"\n  storage-key=\"demo:retain-choice-basic\"\n>\n  <form action=\"/contact\" method=\"post\">\n    <label>\n      Name\n      <input name=\"name\" autocomplete=\"name\" />\n    </label>\n    <label>\n      Email\n      <input name=\"email\" type=\"email\" autocomplete=\"email\" />\n    </label>\n    <label>\n      Message\n      <textarea name=\"message\"></textarea>\n    </label>\n    <button type=\"submit\">Send</button>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver\n  retain=&quot;name email&quot;\n  retain-choice=&quot;&quot;\n  storage-key=&quot;demo:retain-choice-basic&quot;\n&gt;</mark>\n  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;\n    &lt;label&gt;\n      Name\n      &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Email\n      &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Message\n      &lt;textarea name=&quot;message&quot;&gt;&lt;/textarea&gt;\n    &lt;/label&gt;\n    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver\n\tretain=\"name email\"\n\tretain-choice=\"\"\n\tstorage-key=\"demo:retain-choice-basic\"\n>\n\t<form action=\"/contact\" method=\"post\">\n\t\t<label>\n\t\t\tName\n\t\t\t<input name=\"name\" autocomplete=\"name\" />\n\t\t</label>\n\t\t<label>\n\t\t\tEmail\n\t\t\t<input name=\"email\" type=\"email\" autocomplete=\"email\" />\n\t\t</label>\n\t\t<label>\n\t\t\tMessage\n\t\t\t<textarea name=\"message\"></textarea>\n\t\t</label>\n\t\t<button type=\"submit\">Send</button>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "retention-label",
+			"title": "Custom label: retain-choice-label",
+			"description": "<p>\n\tUse <code>retain-choice-label</code> to provide label text that fits your\n\tapplication’s vocabulary, or to translate the generated checkbox.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Custom label: retain-choice-label code 4",
+				"live": "Live example"
+			},
+			"live": {
+				"html": "retention-label/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"sources": [
+				{
+					"file": "retention-label/example.html",
+					"language": "html",
+					"code": "<form-saver\n  retain=\"name email\"\n  retain-choice=\"\"\n  retain-choice-label=\"Remember my details next time\"\n  storage-key=\"demo:retain-choice-label\"\n>\n  <form action=\"/contact\" method=\"post\">\n    <label>\n      Name\n      <input name=\"name\" autocomplete=\"name\" />\n    </label>\n    <label>\n      Email\n      <input name=\"email\" type=\"email\" autocomplete=\"email\" />\n    </label>\n    <label>\n      Message\n      <textarea name=\"message\"></textarea>\n    </label>\n    <button type=\"submit\">Send</button>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver\n  retain=&quot;name email&quot;\n  retain-choice=&quot;&quot;\n  retain-choice-label=&quot;Remember my details next time&quot;\n  storage-key=&quot;demo:retain-choice-label&quot;\n&gt;</mark>\n  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;\n    &lt;label&gt;\n      Name\n      &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Email\n      &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Message\n      &lt;textarea name=&quot;message&quot;&gt;&lt;/textarea&gt;\n    &lt;/label&gt;\n    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver\n\tretain=\"name email\"\n\tretain-choice=\"\"\n\tretain-choice-label=\"Remember my details next time\"\n\tstorage-key=\"demo:retain-choice-label\"\n>\n\t<form action=\"/contact\" method=\"post\">\n\t\t<label>\n\t\t\tName\n\t\t\t<input name=\"name\" autocomplete=\"name\" />\n\t\t</label>\n\t\t<label>\n\t\t\tEmail\n\t\t\t<input name=\"email\" type=\"email\" autocomplete=\"email\" />\n\t\t</label>\n\t\t<label>\n\t\t\tMessage\n\t\t\t<textarea name=\"message\"></textarea>\n\t\t</label>\n\t\t<button type=\"submit\">Send</button>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "translated-retention",
+			"title": "Translate the checkbox and recovery message",
+			"description": "<p>\n\tSet <code>retain-choice-label</code> for the generated checkbox. Translate\n\tyour own field labels, buttons, and <code>data-error</code> feedback\n\tseparately. This French example sets <code>lang=\"fr\"</code> on its code and\n\tlive example. The checkbox still controls only post-submit retention.\n</p>\n",
+			"lang": "fr",
+			"dir": "ltr",
+			"labels": {
+				"code": "Code de conservation et de récupération du brouillon",
+				"live": "Exemple interactif"
+			},
+			"live": {
+				"html": "translated-retention/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"sources": [
+				{
+					"file": "translated-retention/example.html",
+					"language": "html",
+					"code": "<form-saver\n  retain=\"name email\"\n  retain-choice=\"\"\n  retain-choice-label=\"Conserver mes coordonnées pour la prochaine fois\"\n  storage-key=\"demo:retain-choice-fr\"\n>\n  <form action=\"/contact\" method=\"post\">\n    <label>Nom <input name=\"name\" autocomplete=\"name\" /></label>\n    <label\n      >Adresse e-mail\n      <input name=\"email\" type=\"email\" autocomplete=\"email\"\n    /></label>\n    <label\n      >Message\n      <textarea name=\"message\"></textarea>\n    </label>\n    <button type=\"submit\">Envoyer</button>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Le stockage du brouillon est indisponible. Vos réponses restent dans le formulaire. Gardez une copie avant de quitter cette page.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver\n  retain=&quot;name email&quot;\n  retain-choice=&quot;&quot;\n  retain-choice-label=&quot;Conserver mes coordonnées pour la prochaine fois&quot;\n  storage-key=&quot;demo:retain-choice-fr&quot;\n&gt;</mark>\n  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;\n    &lt;label&gt;Nom &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;&lt;/label&gt;\n    &lt;label\n      &gt;Adresse e-mail\n      &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot;\n    /&gt;&lt;/label&gt;\n    &lt;label\n      &gt;Message\n      &lt;textarea name=&quot;message&quot;&gt;&lt;/textarea&gt;\n    &lt;/label&gt;\n    &lt;button type=&quot;submit&quot;&gt;Envoyer&lt;/button&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Le stockage du brouillon est indisponible. Vos réponses restent dans le formulaire. Gardez une copie avant de quitter cette page.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver\n\tretain=\"name email\"\n\tretain-choice=\"\"\n\tretain-choice-label=\"Conserver mes coordonnées pour la prochaine fois\"\n\tstorage-key=\"demo:retain-choice-fr\"\n>\n\t<form action=\"/contact\" method=\"post\">\n\t\t<label>Nom <input name=\"name\" autocomplete=\"name\" /></label>\n\t\t<label\n\t\t\t>Adresse e-mail\n\t\t\t<input name=\"email\" type=\"email\" autocomplete=\"email\"\n\t\t/></label>\n\t\t<label\n\t\t\t>Message\n\t\t\t<textarea name=\"message\"></textarea>\n\t\t</label>\n\t\t<button type=\"submit\">Envoyer</button>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Le stockage du brouillon est indisponible. Vos réponses restent dans le formulaire. Gardez une copie avant de quitter cette page.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "retention-placement",
+			"title": "Custom placement: retain-choice-container",
+			"description": "<p>\n\tBy default the checkbox is inserted immediately before the submit button. If\n\tyour form layout requires it elsewhere — say, inside a dedicated actions bar\n\tor a privacy notice area — point\n\t<code>retain-choice-container</code> at a CSS selector that matches the\n\tcontainer element you want. The checkbox wrapper will be\n\t<em>appended inside</em> that element.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Custom placement: retain-choice-container code 5",
+				"live": "Live example"
+			},
+			"live": {
+				"html": "retention-placement/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"sources": [
+				{
+					"file": "retention-placement/example.html",
+					"language": "html",
+					"code": "<form-saver\n  retain=\"name email\"\n  retain-choice=\"\"\n  retain-choice-label=\"Remember my details next time\"\n  retain-choice-container=\".form-footer\"\n  storage-key=\"demo:retain-choice-container\"\n>\n  <form action=\"/contact\" method=\"post\">\n    <label>\n      Name\n      <input name=\"name\" autocomplete=\"name\" />\n    </label>\n    <label>\n      Email\n      <input name=\"email\" type=\"email\" autocomplete=\"email\" />\n    </label>\n    <label>\n      Message\n      <textarea name=\"message\"></textarea>\n    </label>\n    <div class=\"form-footer\">\n      <button type=\"submit\">Send</button>\n    </div>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver\n  retain=&quot;name email&quot;\n  retain-choice=&quot;&quot;\n  retain-choice-label=&quot;Remember my details next time&quot;\n  retain-choice-container=&quot;.form-footer&quot;\n  storage-key=&quot;demo:retain-choice-container&quot;\n&gt;</mark>\n  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;\n    &lt;label&gt;\n      Name\n      &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Email\n      &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Message\n      &lt;textarea name=&quot;message&quot;&gt;&lt;/textarea&gt;\n    &lt;/label&gt;\n    &lt;div class=&quot;form-footer&quot;&gt;\n      &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;\n    &lt;/div&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver\n\tretain=\"name email\"\n\tretain-choice=\"\"\n\tretain-choice-label=\"Remember my details next time\"\n\tretain-choice-container=\".form-footer\"\n\tstorage-key=\"demo:retain-choice-container\"\n>\n\t<form action=\"/contact\" method=\"post\">\n\t\t<label>\n\t\t\tName\n\t\t\t<input name=\"name\" autocomplete=\"name\" />\n\t\t</label>\n\t\t<label>\n\t\t\tEmail\n\t\t\t<input name=\"email\" type=\"email\" autocomplete=\"email\" />\n\t\t</label>\n\t\t<label>\n\t\t\tMessage\n\t\t\t<textarea name=\"message\"></textarea>\n\t\t</label>\n\t\t<div class=\"form-footer\">\n\t\t\t<button type=\"submit\">Send</button>\n\t\t</div>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "writing-help",
+			"title": "Connect behavior without storage hooks",
+			"description": "<p>\n\tThe <code>script</code> attribute loads an application behavior module. Its\n\toptional\n\t<code>initialize(element, { signal })</code>\n\texport can connect any form behavior; it doesn’t have to configure\n\t<code>beforeSave</code> or <code>beforeRestore</code>.\n</p>\n<p>\n\tThis\n\t<a href=\"../examples/assets/writing-help.js\">writing-help module</a> adds a\n\tbutton to show or hide authored writing tips. It uses an abort signal for\n\tits listener and returns a cleanup function to restore the original\n\tpresentation when the component disconnects. Labels and help text come from\n\tthe HTML.\n</p>\n<p>\n\tUse invented details. Drafts are still saved as plaintext in this browser’s\n\t<code>localStorage</code>; scripts on this origin can read them. Password\n\tand file controls are excluded. This module does not encrypt them.\n</p>\n<p>\n\tWithout JavaScript, the writing tips stay visible and the native form\n\tremains usable, but drafts aren’t saved. If the behavior module fails, the\n\ttips remain available and persistence is blocked. Keep a copy before\n\tleaving. The\n\t<code>/contact</code> endpoint is a placeholder, not a submission service.\n</p>\n<p>\n\tSave\n\t<a href=\"../examples/assets/writing-help.js\">the complete module</a> beside\n\tyour page and register <code>&lt;form-saver&gt;</code> with\n\t<code>define.js</code>. Initialization finishes before drafts are restored\n\tor saved. Don’t await <code>saveFormState()</code> or\n\t<code>restoreFormState()</code> inside <code>initialize()</code>—those\n\tmethods wait for it, creating a circular wait. See the\n\t<a\n\t\thref=\"https://github.com/aarongustafson/form-saver/blob/main/README.md#behavior-modules\"\n\t\t>module lifecycle reference</a\n\t>\n\tfor replacement and cleanup behavior.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Connect behavior without storage hooks code 1",
+				"live": "Live example"
+			},
+			"live": {
+				"html": "writing-help/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"sources": [
+				{
+					"file": "behavior/registration.html",
+					"language": "html",
+					"code": "<script type=\"module\">\n  import { mount } from '../examples/feedback.js';\n  mount(document);\n  await import('../define.js');\n</script>",
+					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;</mark>\n<mark>  import { mount } from '../examples/feedback.js';</mark>\n<mark>  mount(document);</mark>\n<mark>  await import('../define.js');</mark>\n<mark>&lt;/script&gt;</mark>"
+				},
+				{
+					"file": "writing-help/example.html",
+					"language": "html",
+					"code": "<form-saver\n  script=\"../examples/assets/writing-help.js\"\n  storage-key=\"demo:behavior\"\n>\n  <form action=\"/contact\" method=\"post\">\n    <label for=\"message\">Message</label>\n    <textarea id=\"message\" name=\"message\"></textarea>\n    <button\n      type=\"button\"\n      hidden=\"\"\n      data-toggle-help=\"\"\n      aria-controls=\"writing-tips\"\n      aria-expanded=\"true\"\n      data-show-label=\"Show writing tips\"\n      data-hide-label=\"Hide writing tips\"\n    >\n      Hide writing tips\n    </button>\n    <p id=\"writing-tips\">\n      Describe what you tried and what you expected. Don’t include\n      passwords or other sensitive details.\n    </p>\n    <button type=\"submit\">Send</button>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Draft storage or the behavior module is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver\n  script=&quot;../examples/assets/writing-help.js&quot;\n  storage-key=&quot;demo:behavior&quot;\n&gt;</mark>\n  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;\n    &lt;label for=&quot;message&quot;&gt;Message&lt;/label&gt;\n    &lt;textarea id=&quot;message&quot; name=&quot;message&quot;&gt;&lt;/textarea&gt;\n    &lt;button\n      type=&quot;button&quot;\n      hidden=&quot;&quot;\n      data-toggle-help=&quot;&quot;\n      aria-controls=&quot;writing-tips&quot;\n      aria-expanded=&quot;true&quot;\n      data-show-label=&quot;Show writing tips&quot;\n      data-hide-label=&quot;Hide writing tips&quot;\n    &gt;\n      Hide writing tips\n    &lt;/button&gt;\n    &lt;p id=&quot;writing-tips&quot;&gt;\n      Describe what you tried and what you expected. Don’t include\n      passwords or other sensitive details.\n    &lt;/p&gt;\n    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Draft storage or the behavior module is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver\n\tscript=\"../examples/assets/writing-help.js\"\n\tstorage-key=\"demo:behavior\"\n>\n\t<form action=\"/contact\" method=\"post\">\n\t\t<label for=\"message\">Message</label>\n\t\t<textarea id=\"message\" name=\"message\"></textarea>\n\t\t<button\n\t\t\ttype=\"button\"\n\t\t\thidden=\"\"\n\t\t\tdata-toggle-help=\"\"\n\t\t\taria-controls=\"writing-tips\"\n\t\t\taria-expanded=\"true\"\n\t\t\tdata-show-label=\"Show writing tips\"\n\t\t\tdata-hide-label=\"Hide writing tips\"\n\t\t>\n\t\t\tHide writing tips\n\t\t</button>\n\t\t<p id=\"writing-tips\">\n\t\t\tDescribe what you tried and what you expected. Don’t include\n\t\t\tpasswords or other sensitive details.\n\t\t</p>\n\t\t<button type=\"submit\">Send</button>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Draft storage or the behavior module is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "encrypted-draft",
+			"title": "Application-owned storage transformations",
+			"description": "<p>\n\tThe module’s\n\t<code>initialize(saver, { signal })</code> export configures the optional\n\t<code>beforeSave</code> and <code>beforeRestore</code> callbacks. For a\n\tscript that doesn’t configure storage hooks, see the\n\t<a href=\"./behavior.html\">writing-help example</a>.\n</p>\n<p>\n\tUse invented details only. This example uses a\n\t<strong>public, predictable demo key</strong>, so anyone can decrypt its\n\tdrafts. It demonstrates the hooks, not secure key management or GDPR\n\tcompliance.\n</p>\n<p>\n\tType a name or message, wait briefly for autosave, then reload to restore\n\tit. Inspect the\n\t<code>demo:encrypted</code> localStorage entry to see the version,\n\talgorithm, fresh IV, and ciphertext instead of field values. The\n\t<a href=\"../examples/assets/draft-storage.js\">module</a>\n\tuses Web Crypto AES-GCM in your browser without sending values or keys. The\n\tnative form still submits to its\n\t<code>action</code> when you press Send.\n</p>\n<p>\n\tSave <a href=\"../examples/assets/draft-storage.js\">the complete module</a>\n\tbeside your page and register the component with\n\t<code>define.js</code>. If loading or a transformation fails, the component\n\treports an error; it doesn’t retry with plaintext. Failed decoding preserves\n\tthe stored payload and current fields. New edits take precedence over\n\tdelayed restoration. Use a new storage key or an explicit migration policy\n\tfor existing plaintext drafts. See the\n\t<a\n\t\thref=\"https://github.com/aarongustafson/form-saver/blob/main/README.md#optional-storage-hooks\"\n\t\t>storage hooks reference</a\n\t>\n\tfor ordering, replacement, and navigation limits.\n</p>\n<p>\n\tThe <a href=\"../examples/feedback.js\">feedback module</a> displays the\n\tauthored <code>data-error</code> message below the form. Load it before\n\tregistration to catch initial errors. Translate this text and the checkbox’s\n\t<code>retain-choice-label</code> for your application.\n</p>\n<p>\n\tA real application must replace the demo key with one authorized by its\n\tbackend session, never store the key alongside the draft, and revoke access\n\ton logout or session expiry. Encryption cannot protect against malicious\n\tsame-origin scripts, or another person whose browser session still\n\tauthorizes the key.\n</p>\n<p>\n\tThe retention checkbox controls stored fields during post-submit cleanup,\n\tnot consent to autosave while typing. An uncanceled submit followed by\n\t<code>pagehide</code> is not confirmation of server acceptance. Asynchronous\n\tsaves may not finish if you immediately close or leave the page. Without\n\tJavaScript, or if the module fails, the native form remains usable but\n\tdrafts are not saved. Keep a copy before leaving. The\n\t<code>/contact</code> endpoint is a placeholder, not a submission service.\n\tWeb Crypto requires HTTPS or localhost.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Application-owned storage transformations code 1",
+				"live": "Live example"
+			},
+			"live": {
+				"html": "encrypted-draft/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"sources": [
+				{
+					"file": "encrypted/registration.html",
+					"language": "html",
+					"code": "<script type=\"module\">\n  import { mount } from '../examples/feedback.js';\n  mount(document);\n  await import('../define.js');\n</script>",
+					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;</mark>\n<mark>  import { mount } from '../examples/feedback.js';</mark>\n<mark>  mount(document);</mark>\n<mark>  await import('../define.js');</mark>\n<mark>&lt;/script&gt;</mark>"
+				},
+				{
+					"file": "encrypted-draft/example.html",
+					"language": "html",
+					"code": "<form-saver\n  script=\"../examples/assets/draft-storage.js\"\n  storage-key=\"demo:encrypted\"\n  retain=\"name email\"\n  retain-choice=\"\"\n>\n  <form action=\"/contact\" method=\"post\">\n    <label>\n      Name\n      <input name=\"name\" autocomplete=\"name\" />\n    </label>\n    <label>\n      Email\n      <input name=\"email\" type=\"email\" autocomplete=\"email\" />\n    </label>\n    <label>\n      Message\n      <textarea name=\"message\"></textarea>\n    </label>\n    <button type=\"submit\">Send</button>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Draft encryption or storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver\n  script=&quot;../examples/assets/draft-storage.js&quot;\n  storage-key=&quot;demo:encrypted&quot;\n  retain=&quot;name email&quot;\n  retain-choice=&quot;&quot;\n&gt;</mark>\n  &lt;form action=&quot;/contact&quot; method=&quot;post&quot;&gt;\n    &lt;label&gt;\n      Name\n      &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Email\n      &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot; /&gt;\n    &lt;/label&gt;\n    &lt;label&gt;\n      Message\n      &lt;textarea name=&quot;message&quot;&gt;&lt;/textarea&gt;\n    &lt;/label&gt;\n    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Draft encryption or storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver\n\tscript=\"../examples/assets/draft-storage.js\"\n\tstorage-key=\"demo:encrypted\"\n\tretain=\"name email\"\n\tretain-choice=\"\"\n>\n\t<form action=\"/contact\" method=\"post\">\n\t\t<label>\n\t\t\tName\n\t\t\t<input name=\"name\" autocomplete=\"name\" />\n\t\t</label>\n\t\t<label>\n\t\t\tEmail\n\t\t\t<input name=\"email\" type=\"email\" autocomplete=\"email\" />\n\t\t</label>\n\t\t<label>\n\t\t\tMessage\n\t\t\t<textarea name=\"message\"></textarea>\n\t\t</label>\n\t\t<button type=\"submit\">Send</button>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Draft encryption or storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "esm-class-import",
+			"title": "Class-only import",
+			"description": "<p>\n\tKeep the module script with the form below. Its guard avoids registering the\n\ttag twice. Each demo uses a distinct storage key. Load\n\t<a href=\"../examples/feedback.js\">feedback.js</a> before registration to\n\tdisplay the authored recovery message.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Class-only import code 1",
+				"live": "Live example"
+			},
+			"live": {
+				"html": "esm-class-import/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"storybook": false,
+			"sources": [
+				{
+					"file": "esm/registration.html",
+					"language": "html",
+					"code": "<script type=\"module\">\n  import { mount } from '../examples/feedback.js';\n  mount(document);\n  import { FormSaverElement } from 'https://esm.sh/@aarongustafson/form-saver@1.4.0/form-saver.js?bundle&target=es2022';\n\n  if (!customElements.get('form-saver')) {\n    customElements.define('form-saver', FormSaverElement);\n  }\n</script>",
+					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;</mark>\n<mark>  import { mount } from '../examples/feedback.js';</mark>\n<mark>  mount(document);</mark>\n<mark>  import { FormSaverElement } from 'https://esm.sh/@aarongustafson/form-saver@1.4.0/form-saver.js?bundle&amp;target=es2022';</mark>\n\n<mark>  if (!customElements.get('form-saver')) {</mark>\n<mark>    customElements.define('form-saver', FormSaverElement);</mark>\n<mark>  }</mark>\n<mark>&lt;/script&gt;</mark>"
+				},
+				{
+					"file": "esm-class-import/example.html",
+					"language": "html",
+					"code": "<form-saver storage-key=\"demo:esm\">\n  <form action=\"/demo-contact\" method=\"post\">\n    <label>Name <input name=\"name\" autocomplete=\"name\" /></label>\n    <label\n      >Email <input name=\"email\" type=\"email\" autocomplete=\"email\"\n    /></label>\n    <button type=\"submit\">Send</button>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver storage-key=&quot;demo:esm&quot;&gt;</mark>\n  &lt;form action=&quot;/demo-contact&quot; method=&quot;post&quot;&gt;\n    &lt;label&gt;Name &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;&lt;/label&gt;\n    &lt;label\n      &gt;Email &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot;\n    /&gt;&lt;/label&gt;\n    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver storage-key=\"demo:esm\">\n\t<form action=\"/demo-contact\" method=\"post\">\n\t\t<label>Name <input name=\"name\" autocomplete=\"name\" /></label>\n\t\t<label\n\t\t\t>Email <input name=\"email\" type=\"email\" autocomplete=\"email\"\n\t\t/></label>\n\t\t<button type=\"submit\">Send</button>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		},
+		{
+			"id": "unpkg-registration",
+			"title": "Explicit registration helper",
+			"description": "<p>\n\tImporting <code>define.js</code> already registers the tag. Calling its\n\thelper again is safe; it skips an existing tag. Each demo uses a distinct\n\tstorage key. Load <a href=\"../examples/feedback.js\">feedback.js</a> before\n\tregistration to display the authored recovery message.\n</p>\n",
+			"lang": "en",
+			"dir": "ltr",
+			"labels": {
+				"code": "Explicit registration helper code 1",
+				"live": "Live example"
+			},
+			"live": {
+				"html": "unpkg-registration/example.html",
+				"behavior": {
+					"file": "feedback.js",
+					"export": "mount",
+					"prepare": "prepareFeedback"
+				}
+			},
+			"storybook": false,
+			"sources": [
+				{
+					"file": "unpkg/registration.html",
+					"language": "html",
+					"code": "<script type=\"module\">\n  import { mount } from '../examples/feedback.js';\n  mount(document);\n  import { defineComponentName } from 'https://unpkg.com/@aarongustafson/form-saver@latest/define.js?module';\n\n  defineComponentName();\n</script>",
+					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;</mark>\n<mark>  import { mount } from '../examples/feedback.js';</mark>\n<mark>  mount(document);</mark>\n<mark>  import { defineComponentName } from 'https://unpkg.com/@aarongustafson/form-saver@latest/define.js?module';</mark>\n\n<mark>  defineComponentName();</mark>\n<mark>&lt;/script&gt;</mark>"
+				},
+				{
+					"file": "unpkg-registration/example.html",
+					"language": "html",
+					"code": "<form-saver storage-key=\"demo:unpkg\">\n  <form action=\"/demo-contact\" method=\"post\">\n    <label>Name <input name=\"name\" autocomplete=\"name\" /></label>\n    <label\n      >Email <input name=\"email\" type=\"email\" autocomplete=\"email\"\n    /></label>\n    <button type=\"submit\">Send</button>\n  </form>\n  <p\n    class=\"draft-feedback\"\n    role=\"status\"\n    data-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n  ></p>\n</form-saver>",
+					"marked": "<mark>&lt;form-saver storage-key=&quot;demo:unpkg&quot;&gt;</mark>\n  &lt;form action=&quot;/demo-contact&quot; method=&quot;post&quot;&gt;\n    &lt;label&gt;Name &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;&lt;/label&gt;\n    &lt;label\n      &gt;Email &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot;\n    /&gt;&lt;/label&gt;\n    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;\n  &lt;/form&gt;\n  &lt;p\n    class=&quot;draft-feedback&quot;\n    role=&quot;status&quot;\n    data-error=&quot;Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;\n  &gt;&lt;/p&gt;\n<mark>&lt;/form-saver&gt;</mark>"
+				}
+			],
+			"html": "<form-saver storage-key=\"demo:unpkg\">\n\t<form action=\"/demo-contact\" method=\"post\">\n\t\t<label>Name <input name=\"name\" autocomplete=\"name\" /></label>\n\t\t<label\n\t\t\t>Email <input name=\"email\" type=\"email\" autocomplete=\"email\"\n\t\t/></label>\n\t\t<button type=\"submit\">Send</button>\n\t</form>\n\t<p\n\t\tclass=\"draft-feedback\"\n\t\trole=\"status\"\n\t\tdata-error=\"Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.\"\n\t></p>\n</form-saver>\n",
+			"styles": "",
+			"behavior": "const bindings = new WeakMap();\nconst preparations = new WeakMap();\n// The component accepts HTTP module URLs, not bundler-inlined data URLs.\nconst modules = new Map([\n\t[\n\t\t'../examples/assets/writing-help.js',\n\t\tnew URL('./assets/writing-help.js?no-inline', import.meta.url),\n\t],\n\t[\n\t\t'../examples/assets/draft-storage.js',\n\t\tnew URL('./assets/draft-storage.js?no-inline', import.meta.url),\n\t],\n]);\nfor (const url of modules.values()) url.search = '';\n\nexport function prepareFeedback(root) {\n\tconst errors = new WeakSet();\n\tconst remember = (event) => {\n\t\tif (event.target.localName === 'form-saver') errors.add(event.target);\n\t};\n\tpreparations.set(root, errors);\n\troot.addEventListener('form-saver-error', remember);\n\treturn () => {\n\t\troot.removeEventListener('form-saver-error', remember);\n\t\tpreparations.delete(root);\n\t};\n}\n\nexport function mount(root) {\n\tconst cleanups = [];\n\tfor (const saver of root.querySelectorAll('form-saver')) {\n\t\tif (bindings.has(saver)) continue;\n\t\tconst feedback = saver.querySelector('[role=\"status\"]');\n\t\tif (!feedback?.dataset.error)\n\t\t\tthrow new TypeError(\n\t\t\t\t'Draft feedback needs an authored recovery message.',\n\t\t\t);\n\t\tconst report = () => {\n\t\t\tfeedback.textContent = feedback.dataset.error;\n\t\t};\n\t\tsaver.addEventListener('form-saver-error', report);\n\t\tbindings.set(saver, report);\n\t\tif (preparations.get(root)?.has(saver)) report();\n\t\tconst module = modules.get(saver.getAttribute('script'));\n\t\tif (module) saver.setAttribute('script', module.href);\n\t\tcleanups.push(() => {\n\t\t\tsaver.removeEventListener('form-saver-error', report);\n\t\t\tbindings.delete(saver);\n\t\t});\n\t}\n\treturn () => cleanups.forEach((cleanup) => cleanup());\n}\n",
+			"behaviorPath": "../examples/./feedback.js"
+		}
+	],
+	"assets": [
+		{
+			"file": "assets/writing-help.js",
+			"output": "examples/assets/writing-help.js"
+		},
+		{
+			"file": "assets/draft-storage.js",
+			"output": "examples/assets/draft-storage.js"
+		}
+	]
+}

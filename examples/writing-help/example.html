@@ -1,0 +1,30 @@
+<form-saver
+	script="../examples/assets/writing-help.js"
+	storage-key="demo:behavior"
+>
+	<form action="/contact" method="post">
+		<label for="message">Message</label>
+		<textarea id="message" name="message"></textarea>
+		<button
+			type="button"
+			hidden=""
+			data-toggle-help=""
+			aria-controls="writing-tips"
+			aria-expanded="true"
+			data-show-label="Show writing tips"
+			data-hide-label="Hide writing tips"
+		>
+			Hide writing tips
+		</button>
+		<p id="writing-tips">
+			Describe what you tried and what you expected. Don’t include
+			passwords or other sensitive details.
+		</p>
+		<button type="submit">Send</button>
+	</form>
+	<p
+		class="draft-feedback"
+		role="status"
+		data-error="Draft storage or the behavior module is unavailable. Your entered values remain in the form. Keep a copy before leaving."
+	></p>
+</form-saver>

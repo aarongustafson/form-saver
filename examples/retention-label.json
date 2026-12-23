@@ -1,0 +1,25 @@
+{
+	"id": "retention-label",
+	"title": "Custom label: retain-choice-label",
+	"description": "retention-label/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Custom label: retain-choice-label code 4",
+		"live": "Live example"
+	},
+	"live": {
+		"html": "retention-label/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"sources": [
+		{
+			"file": "retention-label/example.html",
+			"language": "html"
+		}
+	]
+}

@@ -1,0 +1,9 @@
+<script type="module">
+	import { mount } from '../examples/feedback.js';
+	mount(document);
+	import { FormSaverElement } from 'https://esm.sh/@aarongustafson/form-saver@1.4.0/form-saver.js?bundle&target=es2022';
+
+	if (!customElements.get('form-saver')) {
+		customElements.define('form-saver', FormSaverElement);
+	}
+</script>
