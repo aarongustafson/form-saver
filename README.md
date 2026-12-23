@@ -29,8 +29,8 @@ post-submit storage, not consent to autosave.
 
 Additional demos:
 
-- [Behavior Module Demo](https://aarongustafson.github.io/form-saver/demo/behavior.html) ([Source](./demo/behavior.html), [Module](./demo/writing-help.js)): writing help without storage hooks.
-- [Encrypted Draft Demo](https://aarongustafson.github.io/form-saver/demo/encrypted.html) ([Source](./demo/encrypted.html), [Storage Module](./demo/draft-storage.js))
+- [Behavior Module Demo](https://aarongustafson.github.io/form-saver/demo/behavior.html) ([Source](./demo/behavior.html), [Module](./examples/assets/writing-help.js)): writing help without storage hooks.
+- [Encrypted Draft Demo](https://aarongustafson.github.io/form-saver/demo/encrypted.html) ([Source](./demo/encrypted.html), [Storage Module](./examples/assets/draft-storage.js))
 - [ESM CDN Demo](https://aarongustafson.github.io/form-saver/demo/esm.html) ([Source](./demo/esm.html))
 - [Unpkg CDN Demo](https://aarongustafson.github.io/form-saver/demo/unpkg.html) ([Source](./demo/unpkg.html))
 
@@ -283,7 +283,7 @@ drafts are stored:
 </form-saver>
 ```
 
-Save the [complete writing-help module](./demo/writing-help.js) beside your page
+Save the [complete writing-help module](./examples/assets/writing-help.js) beside your page
 to run this example. Without JavaScript, the tips remain visible.
 The URL resolves against the element’s document base URI (including `<base>`),
 not the component module’s URL. Only HTTP and HTTPS module URLs are accepted.
@@ -343,7 +343,7 @@ export async function initialize(element, { signal }) {
 
 `obtainSessionAuthorizedKey`, `encryptDraft`, and `decryptDraft` are
 application-defined functions, not package APIs. See the runnable
-[AES-GCM module](./demo/draft-storage.js) for an example using a deliberately
+[AES-GCM module](./examples/assets/draft-storage.js) for an example using a deliberately
 public demo key. Web Crypto requires a secure context (HTTPS or localhost).
 
 - `beforeSave(state)` receives the serialized state, with password and file
@@ -487,10 +487,13 @@ control, routine status message, or focus change. The demos provide empty
 `role="status"` regions that show authored recovery text only when
 `form-saver-error` occurs. The `data-error` string in the demo markup can be
 translated; it isn’t a component attribute. The demo’s
-[feedback module](./demo/feedback.js) assigns that string with `textContent` and
+[feedback module](./examples/feedback.js) assigns that string with `textContent` and
 never copies field values into announcements. Load an error listener before
 registration to catch initial restoration errors. The demo message stays visible
 after an error; it doesn’t confirm a later save or restore.
+The module exports `mount(root)`, which attaches recovery listeners within that
+example and returns a cleanup function. The static demos call `mount(document)`
+before registration; inline examples mount only their own root.
 
 Without JavaScript, or if the component or configured behavior module fails to
 load, the native form remains usable, but drafts can’t be saved or restored.

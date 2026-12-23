@@ -1,0 +1,30 @@
+{
+	"id": "encrypted-draft",
+	"title": "Application-owned storage transformations",
+	"description": "encrypted-draft/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Application-owned storage transformations code 1",
+		"live": "Live example"
+	},
+	"live": {
+		"html": "encrypted-draft/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"sources": [
+		{
+			"file": "encrypted/registration.html",
+			"language": "html",
+			"highlight": ["L1-L5"]
+		},
+		{
+			"file": "encrypted-draft/example.html",
+			"language": "html"
+		}
+	]
+}

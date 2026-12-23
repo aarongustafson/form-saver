@@ -1,5 +1,27 @@
 # Contributing to form-saver
 
+## Editing examples
+
+Edit [the authored examples](examples/README.md), then run
+`npm run examples:build`. Commit generated demos and the catalog alongside their
+sources. `npm run examples:check` detects stale outputs; `npm run pages:build`
+stages the public site under `_site/` without deploying it.
+Use context-independent links in inline example descriptions so they work in
+both static demos and Storybook Docs.
+
+The catalog contains ten examples, eight eligible for inline Storybook use.
+Keep CDN registration examples excluded. Preserve every example's distinct
+storage key and native submission behavior; use invented details for testing.
+`examples/feedback.js` exports `mount(root)` with listener cleanup. Static pages
+mount recovery listeners before registering the component; inline examples
+mount only their own root. Its module-relative asset URLs allow the same
+application scripts to work on static pages and in a bundled workbench.
+The optional `live.behavior.prepare` export captures initial errors at the
+inline root before queued initialization; normal mounting displays the authored
+recovery text without repeating storage operations.
+Keep application modules in `examples/assets/` and declare them in the index
+and package file list. Do not copy the repository or dependencies into Pages.
+
 Thank you for your interest in contributing! This document provides guidelines for contributing to this project.
 
 ## Code of Conduct

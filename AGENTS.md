@@ -1,6 +1,11 @@
 # Agent instructions
 
 Read [the demo editing guide](demo/README.md) before changing demos or their tests.
+Author examples in [examples/](examples/README.md), then run
+`npm run examples:build` and commit the generated demos and catalog too.
+Keep the authored storage keys, submission behavior, French language scope,
+and recovery listeners that run before registration. The application modules
+in `examples/assets/` remain separate from component registration.
 
 - Shared demo assets and tests come from
   [web-component-starter](https://github.com/aarongustafson/web-component-starter).

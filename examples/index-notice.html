@@ -1,0 +1,28 @@
+<p>
+	Explore the
+	<a href="./behavior.html">behavior-only demo</a> for scripts without storage
+	hooks, or the <a href="./encrypted.html">encrypted draft demo</a> for
+	application-owned asynchronous storage transformations.
+</p>
+<p>
+	Use invented details: drafts are stored in this browser’s
+	<code>localStorage</code>, including message text. Any script running on
+	this origin can read them. Passwords and files are excluded. The retention
+	checkbox controls what remains after submission, not whether drafts are
+	saved.
+</p>
+<p>
+	Each example uses its own <code>storage-key</code> so drafts don’t overwrite
+	one another. Load the
+	<a href="../examples/feedback.js">feedback module</a> before registering the
+	component with <code>define.js</code> to show the authored
+	<code>data-error</code>
+	message when storage fails. This is demo UI, not a component attribute or a
+	saved/restored notification.
+</p>
+<p>
+	If JavaScript is unavailable, or if the module fails to load, the forms and
+	their native validation still work, but drafts aren’t saved. Keep a copy
+	before leaving. These examples use a placeholder
+	<code>/contact</code> endpoint; no working submission service is provided.
+</p>

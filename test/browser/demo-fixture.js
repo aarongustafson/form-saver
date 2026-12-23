@@ -19,32 +19,35 @@ export async function expectPairLayout(pair, width) {
 			':scope > .demo, :scope > tabbed-interface[data-demo-tabs] > .demo',
 		),
 	).toBeVisible();
-	const layout = await pair.evaluate((element) => {
-		const host =
-			element.querySelector(
-				':scope > tabbed-interface[data-demo-tabs]',
-			) || element;
-		const code = host
-			.querySelector(':scope > :is(micro-lighter, pre)')
-			.getBoundingClientRect();
-		const demo = host
-			.querySelector(':scope > .demo')
-			.getBoundingClientRect();
-		return {
-			code: { right: code.right, bottom: code.bottom },
-			demo: { x: demo.x, y: demo.y },
-			overflow: document.documentElement.scrollWidth > window.innerWidth,
-			columns: getComputedStyle(element)
-				.gridTemplateColumns.replace(/\[[^\]]*\]/g, '')
-				.trim()
-				.split(/\s+/).length,
-		};
-	});
-	expect(layout.overflow).toBe(false);
-	if (width < 768) expect(layout.columns).toBe(1);
-	if (layout.columns === 1)
-		expect(layout.code.bottom).toBeLessThanOrEqual(layout.demo.y);
-	else expect(layout.code.right).toBeLessThanOrEqual(layout.demo.x);
+	await expect(async () => {
+		const layout = await pair.evaluate((element) => {
+			const host =
+				element.querySelector(
+					':scope > tabbed-interface[data-demo-tabs]',
+				) || element;
+			const code = host
+				.querySelector(':scope > :is(micro-lighter, pre)')
+				.getBoundingClientRect();
+			const demo = host
+				.querySelector(':scope > .demo')
+				.getBoundingClientRect();
+			return {
+				code: { right: code.right, bottom: code.bottom },
+				demo: { x: demo.x, y: demo.y },
+				overflow:
+					document.documentElement.scrollWidth > window.innerWidth,
+				columns: getComputedStyle(element)
+					.gridTemplateColumns.replace(/\[[^\]]*\]/g, '')
+					.trim()
+					.split(/\s+/).length,
+			};
+		});
+		expect(layout.overflow).toBe(false);
+		if (width < 768) expect(layout.columns).toBe(1);
+		if (layout.columns === 1)
+			expect(layout.code.bottom).toBeLessThanOrEqual(layout.demo.y);
+		else expect(layout.code.right).toBeLessThanOrEqual(layout.demo.x);
+	}).toPass({ timeout: 5000 });
 }
 
 export async function countAuthoredPairs(page, html) {

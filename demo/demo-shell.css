@@ -1,5 +1,9 @@
 /* Shared demo file. Change the starter source, not a component's copy. */
 
+.demo > iframe {
+	inline-size: 100%;
+}
+
 .demo-tabs-controls:not([hidden]) {
 	display: flex;
 	align-items: center;

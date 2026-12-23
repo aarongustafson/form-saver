@@ -2,7 +2,7 @@
 	".github/instructions/demo.instructions.md": "f5fe237b74884699e958d4d2825ab91656511406e6990cb4a6a63add10532ef9",
 	"demo/README.md": "4d88584b2277ab1f0ddb953981f56bf13e66d61564640e8fa57a626cd8ba873b",
 	"demo/shared-files.json": "91bc9fe00d714b68a16f8e401ddebb39753dd026d98016461a0d9170a3f3e3bb",
-	"demo/demo-shell.css": "428dff02635c350371a5e975b7073b1752c4383523645880a0d94b41006caec2",
+	"demo/demo-shell.css": "e078f0308d93e7ff2801beeb9d05d449012674ec3c5709b1db33b686a9a0afbf",
 	"demo/code-examples.js": "057af08fd76ac14071288dfef352ea753b51e0ed186f8a140ef631f362704622",
 	"test/demo-layout.test.js": "5a7afd9b8a12ab1676c23287fa1d129136c94cae5141e89f7bb61e26912863ad",
 	"test/demo-enhancement.test.js": "6d158dcf2ccfb0f301765e52fa09adee71c1c9a14810190de622876ad83357a2",
@@ -10,7 +10,7 @@
 	"test/demo-ownership.test.js": "81008c477fc5bba2ba945ed4770d46176cf9d12d058061628638f0b6be39ae9e",
 	"test/demo-shared.test.js": "b5f43907a8fabb2a95aa78be14390ce2cfbc7eee0eb490ac049145882fa80bd0",
 	"scripts/check-demo-shared.js": "34848b90753ccd3307267a18495f948b7999c4698204a52e67ae5c02b1f760da",
-	"test/browser/demo-fixture.js": "90acf7f9b8e710498ebf28d540edc5150a78953083ef3fdf7e2c104875b8947a",
-	"test/browser/code-examples.spec.js": "bb6080e3a6d5786458465c1095991dcfcdc9549ed29737403b141fd0e2b1e28f",
+	"test/browser/demo-fixture.js": "a815ace65c229b686e0381a7d96ed7a7183cb9ac911748b7cc34f9fd729b30f4",
+	"test/browser/code-examples.spec.js": "47a8601b1c8df5c66dc0076c9c113f108effde8998359c1b732c316f714988ff",
 	"test/browser/demo-colors.spec.js": "da11e7f85d797ae4d15461c4567fdfd82ce2bc09457e87cef7e4dcd89e18b6d2"
 }

@@ -1,0 +1,31 @@
+{
+	"id": "esm-class-import",
+	"title": "Class-only import",
+	"description": "esm-class-import/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Class-only import code 1",
+		"live": "Live example"
+	},
+	"live": {
+		"html": "esm-class-import/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"storybook": false,
+	"sources": [
+		{
+			"file": "esm/registration.html",
+			"language": "html",
+			"highlight": ["L1-L9"]
+		},
+		{
+			"file": "esm-class-import/example.html",
+			"language": "html"
+		}
+	]
+}

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 	<head>
-		<meta charset="utf-8" />
+		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>form-saver via unpkg</title>
 		<link rel="stylesheet" href="./demo-shell.css" />
@@ -12,13 +12,13 @@
 		<header>
 			<p class="eyebrow">Web component / unpkg</p>
 			<h1>&lt;form-saver&gt;</h1>
-			<p class="lede">
+			<div class="lede">
 				See the
 				<a href="https://github.com/aarongustafson/form-saver#readme"
 					>README</a
 				>
 				for installation and API documentation.
-			</p>
+			</div>
 			<nav aria-label="Component resources">
 				<a
 					href="https://github.com/aarongustafson/form-saver/blob/main/README.md"
@@ -28,12 +28,18 @@
 					>View on GitHub</a
 				>
 				<a href="./index.html">All examples</a>
+				<a href="./behavior.html"
+					>Behavior modules - &lt;form-saver&gt;</a
+				>
+				<a href="./encrypted.html"
+					>Encrypted drafts - &lt;form-saver&gt;</a
+				>
 				<a href="./esm.html">esm.sh example</a>
 			</nav>
 			<div
 				id="demo-tabs-controls"
 				class="demo-tabs-controls"
-				hidden
+				hidden=""
 				data-code-label="Code"
 				data-live-label="Live example"
 				data-on-label="On"
@@ -45,7 +51,7 @@
 					aria-label="Use tabs for examples"
 				>
 					Use tabs for examples
-					<span data-tabs-state aria-hidden="true">Off</span>
+					<span data-tabs-state="" aria-hidden="true">Off</span>
 				</button>
 				<p>
 					Your choice is saved for other component demos on this site
@@ -56,7 +62,7 @@
 				id="demo-tabs-status"
 				class="enhancement-status"
 				role="status"
-				hidden
+				hidden=""
 				data-load-failure-message="Demo tabs could not load. Code and live examples remain available together."
 				data-preference-failure-message="Your browser could not save or read the tabs preference. Your choice still applies on this page."
 			></p>
@@ -64,36 +70,38 @@
 		<main id="main" tabindex="-1">
 			<p
 				id="microlighter-status"
-				data-loading-message="Loading optional code highlighting and Copy controls."
-				data-failure-message="MicroLighter could not load. Code remains readable and selectable; the component loads independently."
-				data-theme-failure-message="Code highlighting and Copy controls are available, but the syntax theme could not load. The component loads independently."
 				class="enhancement-status"
 				role="status"
 				hidden
+				data-loading-message="Loading optional code highlighting and Copy controls."
+				data-failure-message="MicroLighter could not load. Code remains readable and selectable; the component loads independently."
+				data-theme-failure-message="Code highlighting and Copy controls are available, but the syntax theme could not load. The component loads independently."
 			></p>
-
 			<p>
 				This page calls the guarded definition helper. Use invented
-				details: <code>localStorage</code> keeps plaintext drafts on
-				this device, readable by scripts on this origin. Passwords and
-				files are excluded. Retention choices affect post-submit data,
-				not consent to autosave.
+				details:
+				<code>localStorage</code> keeps plaintext drafts on this device,
+				readable by scripts on this origin. Passwords and files are
+				excluded. Retention choices affect post-submit data, not consent
+				to autosave.
 			</p>
 			<p>
 				Without JavaScript, or if the CDN module fails, the native form
 				still works, but drafts aren’t saved. Keep a copy before
-				leaving. The placeholder <code>/demo-contact</code> endpoint has
-				no submission service.
+				leaving. The placeholder
+				<code>/demo-contact</code> endpoint has no submission service.
 			</p>
+
 			<section class="demo-section" id="unpkg-registration">
 				<h2>Explicit registration helper</h2>
 				<p>
 					Importing <code>define.js</code> already registers the tag.
 					Calling its helper again is safe; it skips an existing tag.
 					Each demo uses a distinct storage key. Load
-					<a href="./feedback.js">feedback.js</a> before registration
-					to display the authored recovery message.
+					<a href="../examples/feedback.js">feedback.js</a> before
+					registration to display the authored recovery message.
 				</p>
+
 				<div class="code-demo-pair">
 					<tabbed-interface data-demo-tabs presentation="linear">
 						<h3 data-demo-tab="code" hidden>Code</h3>
@@ -104,23 +112,30 @@
 							data-label="HTML"
 						>
 							<pre
-								aria-label="Explicit registration helper code 1"
 								tabindex="0"
-							><code>&lt;script src="./feedback.js" type="module"&gt;&lt;/script&gt;
-<mark>&lt;script type="module"&gt;
-  import { defineComponentName } from
-    'https://unpkg.com/@aarongustafson/form-saver@latest/define.js?module';
-  defineComponentName();
-&lt;/script&gt;</mark>
+								aria-label="Explicit registration helper code 1"
+								data-language="html"
+							><code><mark>&lt;script type=&quot;module&quot;&gt;</mark>
+<mark>  import { mount } from '../examples/feedback.js';</mark>
+<mark>  mount(document);</mark>
+<mark>  import { defineComponentName } from 'https://unpkg.com/@aarongustafson/form-saver@latest/define.js?module';</mark>
 
-<mark>&lt;form-saver storage-key="demo:unpkg"&gt;</mark>
-  &lt;form action="/demo-contact" method="post"&gt;
-    &lt;label&gt;Name &lt;input name="name" autocomplete="name" /&gt;&lt;/label&gt;
-    &lt;label&gt;Email &lt;input name="email" type="email" autocomplete="email" /&gt;&lt;/label&gt;
-    &lt;button type="submit"&gt;Send&lt;/button&gt;
+<mark>  defineComponentName();</mark>
+<mark>&lt;/script&gt;</mark>
+
+<mark>&lt;form-saver storage-key=&quot;demo:unpkg&quot;&gt;</mark>
+  &lt;form action=&quot;/demo-contact&quot; method=&quot;post&quot;&gt;
+    &lt;label&gt;Name &lt;input name=&quot;name&quot; autocomplete=&quot;name&quot; /&gt;&lt;/label&gt;
+    &lt;label
+      &gt;Email &lt;input name=&quot;email&quot; type=&quot;email&quot; autocomplete=&quot;email&quot;
+    /&gt;&lt;/label&gt;
+    &lt;button type=&quot;submit&quot;&gt;Send&lt;/button&gt;
   &lt;/form&gt;
-  &lt;p class="draft-feedback" role="status"
-    data-error="Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving."&gt;&lt;/p&gt;
+  &lt;p
+    class=&quot;draft-feedback&quot;
+    role=&quot;status&quot;
+    data-error=&quot;Draft storage is unavailable. Your entered values remain in the form. Keep a copy before leaving.&quot;
+  &gt;&lt;/p&gt;
 <mark>&lt;/form-saver&gt;</mark></code></pre>
 						</micro-lighter>
 						<h3 data-demo-tab="live" hidden>Live example</h3>
@@ -150,22 +165,32 @@
 					</tabbed-interface>
 				</div>
 			</section>
+			<section class="api-reference">
+				<h2>API Reference</h2>
+				<p>
+					For complete documentation of attributes, events, and
+					browser support, see the
+					<a
+						href="https://github.com/aarongustafson/form-saver/blob/main/README.md"
+						>README</a
+					>.
+				</p>
+			</section>
 		</main>
 		<footer>
 			<p>
 				Made with ❤️ by
 				<a href="https://github.com/aarongustafson">Aaron Gustafson</a>.
-				View the source on
-				<a href="https://github.com/aarongustafson/form-saver">GitHub</a
-				>.
 			</p>
 		</footer>
-		<script type="module" src="./feedback.js"></script>
 		<script type="module">
+			import { mount } from '../examples/feedback.js';
+			mount(document);
 			import { defineComponentName } from 'https://unpkg.com/@aarongustafson/form-saver@latest/define.js?module';
 
 			defineComponentName();
 		</script>
+		<script type="module" src="./example-behaviors.js"></script>
 		<script type="module" src="./code-examples.js"></script>
 	</body>
 </html>

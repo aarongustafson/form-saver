@@ -1,0 +1,15 @@
+form-saver {
+	display: block;
+}
+
+.draft-feedback {
+	margin: 0;
+}
+
+.draft-feedback:not(:empty) {
+	background: Canvas;
+	color: CanvasText;
+	border-inline-start: 3px solid currentColor;
+	padding-inline-start: 0.75rem;
+	margin-block: 1rem;
+}

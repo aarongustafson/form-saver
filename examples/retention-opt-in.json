@@ -1,0 +1,25 @@
+{
+	"id": "retention-opt-in",
+	"title": "Simple opt-in: retain-choice",
+	"description": "retention-opt-in/description.html",
+	"lang": "en",
+	"dir": "ltr",
+	"labels": {
+		"code": "Simple opt-in: retain-choice code 3",
+		"live": "Live example"
+	},
+	"live": {
+		"html": "retention-opt-in/example.html",
+		"behavior": {
+			"file": "feedback.js",
+			"export": "mount",
+			"prepare": "prepareFeedback"
+		}
+	},
+	"sources": [
+		{
+			"file": "retention-opt-in/example.html",
+			"language": "html"
+		}
+	]
+}

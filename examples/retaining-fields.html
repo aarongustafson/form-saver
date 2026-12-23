@@ -1,0 +1,20 @@
+<p>
+	The <code>retain</code> attribute takes a space-separated list of field
+	names (or IDs as a fallback) that should remain in storage during
+	post-submit cleanup. This is useful for contact forms where you want to
+	pre-populate the sender’s name and email address on their next visit, but
+	not their message.
+</p>
+<p>
+	The component clears the full draft on <code>pagehide</code>
+	following a submit it observed as uncanceled. It doesn’t check the response,
+	confirm server acceptance, or reset the current form. A server rejection can
+	still be followed by cleanup. For application-controlled submission, cancel
+	the event before the component’s listener runs, then call
+	<code>clearSavedData()</code> after your application confirms acceptance.
+	See the
+	<a
+		href="https://github.com/aarongustafson/form-saver/blob/main/README.md#autosave-submission-and-retention"
+		>submission reference</a
+	>.
+</p>

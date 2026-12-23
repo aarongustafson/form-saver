@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 const read = (file) => readFileSync(resolve(file), 'utf8');
 
-it('identifies the component in the generated site-root page title', () => {
-	const workflow = read('.github/workflows/pages.yml');
+it('identifies the component in the staged site-root page title', async () => {
+	const { buildPages } = await import('../scripts/build-pages.js');
+	await buildPages();
 	const pkg = JSON.parse(read('package.json'));
-	const title = workflow.match(/<title>(.*?)<\/title>/s)?.[1];
+	const title = read('_site/index.html').match(/<title>(.*?)<\/title>/s)?.[1];
 	expect(title).toBe(pkg.name.split('/').pop());
 });
 
