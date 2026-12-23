@@ -56,6 +56,25 @@ it('publishes the complete walkthrough with isolated draft keys and translated f
 		expect(pkg.files).toContain(file);
 });
 
+it('keeps inline description links pointed at the same resources in demos and Storybook Docs', () => {
+	const catalog = JSON.parse(readFileSync('examples/catalog.json', 'utf8'));
+	for (const example of catalog.examples.filter(
+		({ storybook }) => storybook !== false,
+	)) {
+		const description = document.createElement('template');
+		description.innerHTML = example.description;
+		for (const link of description.content.querySelectorAll('a[href]')) {
+			const href = link.getAttribute('href');
+			expect(
+				new URL(
+					href,
+					'https://aarongustafson.github.io/form-saver/demo/behavior.html',
+				).href,
+			).toBe(new URL(href, 'https://workbench.invalid/iframe.html').href);
+		}
+	}
+});
+
 it('keeps recovery local and removes listeners without clearing entered data', async () => {
 	const { mount, prepareFeedback } = await import('../examples/feedback.js');
 	const roots = [

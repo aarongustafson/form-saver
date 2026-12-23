@@ -6,6 +6,8 @@ Edit [the authored examples](examples/README.md), then run
 `npm run examples:build`. Commit generated demos and the catalog alongside their
 sources. `npm run examples:check` detects stale outputs; `npm run pages:build`
 stages the public site under `_site/` without deploying it.
+Use context-independent links in inline example descriptions so they work in
+both static demos and Storybook Docs.
 
 The catalog contains ten examples, eight eligible for inline Storybook use.
 Keep CDN registration examples excluded. Preserve every example's distinct
