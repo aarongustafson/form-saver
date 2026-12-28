@@ -29,9 +29,35 @@ const shellCommands = (script) => {
 				node.name,
 				...node.suffix.filter((item) => item.type === 'Word'),
 			].map((word) => word.value);
-			const npm = words.findIndex(
-				(word) => typeof word === 'string' && /(?:^|\/)npm$/.test(word),
-			);
+			const executable =
+				typeof words[0] === 'string'
+					? words[0].split('/').at(-1)
+					: undefined;
+			const diagnostic = ['echo', 'printf'].includes(executable);
+			if (!diagnostic) {
+				const shell = words.findIndex(
+					(word) =>
+						typeof word === 'string' &&
+						/(?:^|\/)(?:sh|bash|dash|ksh|zsh)$/.test(word),
+				);
+				if (shell !== -1)
+					expect(
+						words
+							.slice(shell + 1)
+							.some(
+								(word) =>
+									typeof word === 'string' &&
+									/^-[^-]*c/.test(word),
+							),
+					).toBe(false);
+			}
+			const npm = diagnostic
+				? -1
+				: words.findIndex(
+						(word) =>
+							typeof word === 'string' &&
+							/(?:^|\/)(?:npm|npx)$/.test(word),
+					);
 			if (npm !== -1) {
 				expect(npm).toBe(0);
 				expect(words[0]).toBe('npm');
@@ -68,6 +94,8 @@ const assertCiInstallPolicy = (workflow) => {
 		for (const step of job.steps) {
 			if (!step.run) continue;
 			for (const command of shellCommands(step.run)) {
+				if (['run', 'publish', 'exec'].includes(command[1]))
+					expect(installed).toBe(true);
 				if (['run', 'publish'].includes(command[1])) {
 					requiresInstall = true;
 					continue;
@@ -266,6 +294,12 @@ it.each([
 	['shell assignment', 'NPM_CONFIG_IGNORE_SCRIPTS=false npm ci', -1],
 	['env wrapper', 'env npm ci', -1],
 	['sudo wrapper', 'sudo npm ci', -1],
+	['shell payload', "sh -c 'npm ci'", -1],
+	['Bash payload', "bash -lc 'npm ci'", -1],
+	['wrapped shell payload', "env bash -c 'npm ci'", -1],
+	['absolute shell payload', "/bin/bash -c 'npm ci'", -1],
+	['unreviewed npx download', 'npx --yes --package=example example', -1],
+	['nested diagnostic command', 'echo "$(npm ci)"', -1],
 	['shell control flow', 'if true; then npm ci; fi', -1],
 	['multiline install', 'echo preparing\nnpm ci', -1],
 	['chained install', 'echo preparing && npm ci', -1],
@@ -285,6 +319,9 @@ it.each([
 });
 
 it.each([
+	['echo npm', []],
+	['echo npm setup skipped', []],
+	["printf '%s\\n' npm", []],
 	["printf '%s\\n' 'informational text\nnpm ci'", []],
 	["cat <<'TEXT'\nnpm ci\nTEXT\n", []],
 	[strictNpmInstall.join(' \\\n '), [strictNpmInstall]],
@@ -365,9 +402,7 @@ it.each([
 		job.steps = job.steps.filter(
 			(step) => step.run !== 'npm ci --ignore-scripts',
 		);
-	else
-		job.steps.find((step) => step.run === 'npm ci --ignore-scripts').run =
-			replacement;
+	else job.steps.push({ run: replacement });
 	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
 });
 
@@ -385,6 +420,24 @@ it.each(['job error tolerance', 'custom error-tolerant shell'])(
 		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
 	},
 );
+
+it.each([
+	'npm run pages:build',
+	'npm publish',
+	'npm exec --no -- marked README.md',
+])('requires dependencies before a consuming command: %s', (run) => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/pages.yml', 'utf8'),
+	);
+	const job = Object.values(workflow.jobs).find((job) =>
+		job.steps.some((step) => step.run === 'npm ci --ignore-scripts'),
+	);
+	const install = job.steps.findIndex(
+		(step) => step.run === 'npm ci --ignore-scripts',
+	);
+	job.steps.splice(install, 0, { run });
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
 
 it('rejects commented flags and downgraded or missing npm setup in valid workflows', () => {
 	const source = readFileSync('.github/workflows/ci.yml', 'utf8');
