@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { parse as parseShell } from 'shell-quote';
+import { forEachChild, parse as parseShell } from 'unbash';
 import { expect, it } from 'vitest';
 import { parse as parseYaml, stringify } from 'yaml';
 
@@ -15,18 +15,26 @@ const strictNpmInstall = [
 	'--allow-git=none',
 	'--allow-remote=none',
 ];
-const shellCommands = (script) =>
-	script
-		.replace(/\\\r?\n/g, ' ')
-		.split(/\r?\n/)
-		.flatMap((line) => {
-			const commands = [[]];
-			for (const token of parseShell(line)) {
-				if (typeof token === 'string') commands.at(-1).push(token);
-				else if (token.op) commands.push([]);
+const shellCommands = (script) => {
+	const commands = [];
+	const visit = (node) => {
+		if (node.errors) expect(node.errors).toEqual([]);
+		if (node.type === 'Command' && node.name) {
+			let words = [
+				node.name,
+				...node.suffix.filter((item) => item.type === 'Word'),
+			].map((word) => word.value);
+			if (['env', 'sudo', 'command', 'exec'].includes(words[0])) {
+				const npm = words.indexOf('npm');
+				if (npm !== -1) words = words.slice(npm);
 			}
-			return commands.filter((command) => command.length);
-		});
+			if (words[0] === 'npm') commands.push(words);
+		}
+		forEachChild(node, visit);
+	};
+	visit(parseShell(script));
+	return commands;
+};
 const assertCiInstallPolicy = (workflow) => {
 	const { packageManager } = JSON.parse(readFileSync('package.json', 'utf8'));
 	expect(packageManager).toMatch(/^npm@12\.\d+\.\d+$/);
@@ -35,11 +43,18 @@ const assertCiInstallPolicy = (workflow) => {
 		for (const step of job.steps) {
 			if (!step.run) continue;
 			for (const command of shellCommands(step.run)) {
-				if (
-					command[0] !== 'npm' ||
-					!['ci', 'install', 'i'].includes(command[1])
-				)
+				if (['run', 'publish', 'view'].includes(command[1])) continue;
+				if (command[1] === 'exec') {
+					expect(command.slice(0, 4)).toEqual([
+						'npm',
+						'exec',
+						'--no',
+						'--',
+					]);
 					continue;
+				}
+				expect(step.if).toBeUndefined();
+				expect(step['continue-on-error']).toBeUndefined();
 				if (name === 'npm-12' && command[1] === 'install') {
 					expect(command).toEqual([
 						'npm',
@@ -202,9 +217,26 @@ it.each([
 	['after pinned npm', 'npm ci', -1],
 	['strict before pinned npm', strictNpmInstall.join(' '), 0],
 	['local npm install', 'npm install', -1],
+	['continued subcommand', 'npm c\\\ni', -1],
+	['add alias', 'npm add example', -1],
+	['in alias', 'npm in', -1],
+	['ins alias', 'npm ins', -1],
+	['clean-install alias', 'npm clean-install', -1],
+	['leading npm option', 'npm --prefix . ci', -1],
+	['script-enabling npm option', 'npm --ignore-scripts=false ci', -1],
+	['shell assignment', 'NPM_CONFIG_IGNORE_SCRIPTS=false npm ci', -1],
+	['env wrapper', 'env npm ci', -1],
+	['sudo wrapper', 'sudo npm ci', -1],
+	['shell control flow', 'if true; then npm ci; fi', -1],
 	['multiline install', 'echo preparing\nnpm ci', -1],
 	['chained install', 'echo preparing && npm ci', -1],
 	['continued install', 'npm \\\n ci', -1],
+	['comment before install', '# preparing \\\nnpm ci', -1],
+	[
+		'escaped backslash before install',
+		['echo \\\\', 'npm ci'].join('\n'),
+		-1,
+	],
 ])('rejects an unsafe install: %s', (_label, run, index) => {
 	const workflow = parseYaml(
 		readFileSync('.github/workflows/ci.yml', 'utf8'),
@@ -212,6 +244,32 @@ it.each([
 	workflow.jobs['npm-12'].steps.splice(index, 0, { run });
 	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
 });
+
+it.each([
+	"printf '%s\\n' 'informational text\nnpm ci'",
+	"cat <<'TEXT'\nnpm ci\nTEXT\n",
+	strictNpmInstall.join(' \\\n '),
+])('accepts shell text and valid continued strict commands: %s', (run) => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
+	);
+	workflow.jobs['npm-12'].steps.push({ run });
+	expect(() => assertCiInstallPolicy(stringify(workflow))).not.toThrow();
+});
+
+it.each(['npm install -g ', 'npm ci '])(
+	'requires an unconditional install step: %s',
+	(command) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/ci.yml', 'utf8'),
+		);
+		const step = workflow.jobs['npm-12'].steps.find((item) =>
+			item.run?.startsWith(command),
+		);
+		step.if = '${{ false }}';
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
 
 it('rejects commented flags and downgraded or missing npm setup in valid workflows', () => {
 	const source = readFileSync('.github/workflows/ci.yml', 'utf8');
