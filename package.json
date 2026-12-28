@@ -97,5 +97,10 @@
 	"funding": {
 		"type": "github",
 		"url": "https://github.com/sponsors/aarongustafson"
+	},
+	"packageManager": "npm@12.2.3",
+	"allowScripts": {
+		"fsevents": false,
+		"unrs-resolver": false
 	}
 }
