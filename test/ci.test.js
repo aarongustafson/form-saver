@@ -11,6 +11,26 @@ const strictNpmInstall =
 const pinnedNpmInstall =
 	/^ {14}run: npm install -g npm@(12\.\d+\.\d+) --ignore-scripts$/m;
 
+const assertCiInstallPolicy = (workflow) => {
+	const jobs = workflow.split(/^ {4}([\w-]+):\s*$/m);
+	for (let index = 1; index < jobs.length; index += 2) {
+		const name = jobs[index];
+		const job = jobs[index + 1];
+		const pin = job.match(pinnedNpmInstall);
+		for (const command of job.matchAll(
+			/^[ \t]+(?:- )?run: (npm ci[^\n]*)$/gm,
+		)) {
+			if (name === 'npm-12') {
+				expect(command[0]).toMatch(strictNpmInstall);
+				expect(pin).not.toBeNull();
+				expect(command.index).toBeGreaterThan(pin.index);
+			} else {
+				expect(command[1]).toBe('npm ci --ignore-scripts');
+			}
+		}
+	}
+};
+
 it('runs CI for pull requests targeting any branch, including stacked PRs', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 	const trigger = workflow.match(
@@ -115,11 +135,24 @@ it('checks a clean npm 12 install with unreviewed scripts rejected', () => {
 
 it('disables dependency install scripts in CI jobs without the npm 12 policy', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-	const jobs = workflow.split(/^ {4}[\w-]+:\s*$/m);
-	for (const job of jobs.filter((body) => !pinnedNpmInstall.test(body))) {
-		for (const command of job.matchAll(/^\s+(?:- )?run: (npm ci[^\n]*)$/gm))
-			expect(command[1]).toBe('npm ci --ignore-scripts');
-	}
+	assertCiInstallPolicy(workflow);
+});
+
+it('rejects extra unrestricted installs and strict installs before pinned npm', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const strict = workflow.match(strictNpmInstall)[0];
+	for (const changed of [
+		workflow.replace(
+			pinnedNpmInstall,
+			(pin) => `              run: npm ci\n${pin}`,
+		),
+		workflow.replace(
+			strictNpmInstall,
+			(install) => `${install}\n              run: npm ci`,
+		),
+		workflow.replace(pinnedNpmInstall, (pin) => `${strict}\n${pin}`),
+	])
+		expect(() => assertCiInstallPolicy(changed)).toThrow();
 });
 
 it('rejects policy bypasses through comments or older npm versions', () => {
