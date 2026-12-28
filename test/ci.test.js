@@ -9,7 +9,7 @@ const draftJobGate =
 const strictNpmInstall =
 	/^ {14}run: npm ci --strict-allow-scripts --allow-git=none --allow-remote=none$/m;
 const pinnedNpmInstall =
-	/^ {14}run: npm install -g npm@(\d+\.\d+\.\d+) --ignore-scripts$/m;
+	/^ {14}run: npm install -g npm@(12\.\d+\.\d+) --ignore-scripts$/m;
 
 it('runs CI for pull requests targeting any branch, including stacked PRs', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
@@ -122,9 +122,10 @@ it('disables dependency install scripts in CI jobs without the npm 12 policy', (
 	}
 });
 
-it('does not accept npm installation or policy flags only in YAML comments', () => {
+it('rejects policy bypasses through comments or older npm versions', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 	const job = workflow.split(/^ {4}npm-12:\s*$/m)[1].split(/^ {4}\w/m)[0];
+	expect(job.replace('npm@12.', 'npm@11.')).not.toMatch(pinnedNpmInstall);
 	for (const flag of [
 		'--strict-allow-scripts',
 		'--allow-git=none',
