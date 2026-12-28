@@ -88,8 +88,10 @@
 		"marked": "18.1.0",
 		"microlighter": "2.2.0",
 		"prettier": "^3.9.9",
+		"shell-quote": "^1.12.1",
 		"typescript": "7.0.2",
-		"vitest": "^5.0.5"
+		"vitest": "^5.0.5",
+		"yaml": "^2.9.1"
 	},
 	"publishConfig": {
 		"access": "public"

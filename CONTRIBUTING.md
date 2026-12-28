@@ -90,8 +90,9 @@ releases; CI uses Node.js 26. The `packageManager` field records the tested
 npm version; it doesn't install that version for you. This development
 toolchain doesn't change the component's runtime requirements.
 
-Other CI jobs use `npm ci --ignore-scripts` so older npm versions cannot
-run dependency install scripts by ignoring the npm 12 policy.
+Other CI jobs, Pages builds, and npm publishing use `npm ci --ignore-scripts`
+so older npm versions cannot run dependency install scripts by ignoring
+the npm 12 policy.
 
 When dependencies change, run `npm install-scripts ls`.
 Review each script before allowing it with

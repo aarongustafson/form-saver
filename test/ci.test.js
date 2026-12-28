@@ -1,31 +1,60 @@
 import { readFileSync } from 'node:fs';
+import { parse as parseShell } from 'shell-quote';
 import { expect, it } from 'vitest';
+import { parse as parseYaml, stringify } from 'yaml';
 
 const pullRequestEvent = (event) =>
 	new RegExp(`(?:\\[|,)\\s*${event}\\s*(?=,|\\])`);
 const draftJobGate =
 	/^ {8}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft$/m;
 
-const strictNpmInstall =
-	/^ {14}run: npm ci --strict-allow-scripts --allow-git=none --allow-remote=none$/m;
-const pinnedNpmInstall =
-	/^ {14}run: npm install -g npm@(12\.\d+\.\d+) --ignore-scripts$/m;
-
+const strictNpmInstall = [
+	'npm',
+	'ci',
+	'--strict-allow-scripts',
+	'--allow-git=none',
+	'--allow-remote=none',
+];
+const shellCommands = (script) =>
+	script
+		.replace(/\\\r?\n/g, ' ')
+		.split(/\r?\n/)
+		.flatMap((line) => {
+			const commands = [[]];
+			for (const token of parseShell(line)) {
+				if (typeof token === 'string') commands.at(-1).push(token);
+				else if (token.op) commands.push([]);
+			}
+			return commands.filter((command) => command.length);
+		});
 const assertCiInstallPolicy = (workflow) => {
-	const jobs = workflow.split(/^ {4}([\w-]+):\s*$/m);
-	for (let index = 1; index < jobs.length; index += 2) {
-		const name = jobs[index];
-		const job = jobs[index + 1];
-		const pin = job.match(pinnedNpmInstall);
-		for (const command of job.matchAll(
-			/^[ \t]+(?:- )?run: (npm ci[^\n]*)$/gm,
-		)) {
-			if (name === 'npm-12') {
-				expect(command[0]).toMatch(strictNpmInstall);
-				expect(pin).not.toBeNull();
-				expect(command.index).toBeGreaterThan(pin.index);
-			} else {
-				expect(command[1]).toBe('npm ci --ignore-scripts');
+	const { packageManager } = JSON.parse(readFileSync('package.json', 'utf8'));
+	expect(packageManager).toMatch(/^npm@12\.\d+\.\d+$/);
+	for (const [name, job] of Object.entries(parseYaml(workflow).jobs)) {
+		let pinned = false;
+		for (const step of job.steps) {
+			if (!step.run) continue;
+			for (const command of shellCommands(step.run)) {
+				if (
+					command[0] !== 'npm' ||
+					!['ci', 'install', 'i'].includes(command[1])
+				)
+					continue;
+				if (name === 'npm-12' && command[1] === 'install') {
+					expect(command).toEqual([
+						'npm',
+						'install',
+						'-g',
+						packageManager,
+						'--ignore-scripts',
+					]);
+					pinned = true;
+				} else if (name === 'npm-12') {
+					expect(pinned).toBe(true);
+					expect(command).toEqual(strictNpmInstall);
+				} else {
+					expect(command).toEqual(['npm', 'ci', '--ignore-scripts']);
+				}
 			}
 		}
 	}
@@ -119,60 +148,109 @@ it('does not mistake a step-level draft guard for a job-level guard', () => {
 
 it('checks a clean npm 12 install with unreviewed scripts rejected', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-	const job = workflow.split(/^ {4}npm-12:\s*$/m)[1]?.split(/^ {4}\w/m)[0];
+	const job = parseYaml(workflow).jobs['npm-12'];
 	expect(job, 'A separate npm 12 job is required.').toBeDefined();
-	expect(job).toMatch(/os:\s*\[ubuntu-latest, macos-latest\]/);
-	expect(job).toMatch(/^ {8}runs-on: \$\{\{ matrix\.os \}\}$/m);
-	expect(job).toMatch(/node-version:\s*['"]?26/);
-	expect(job).toMatch(pinnedNpmInstall);
-	const npmVersion = job.match(pinnedNpmInstall)[1];
+	expect(job.strategy.matrix.os).toEqual(['ubuntu-latest', 'macos-latest']);
+	expect(job['runs-on']).toBe('${{ matrix.os }}');
+	const node = job.steps.find((step) =>
+		step.uses?.startsWith('actions/setup-node@'),
+	);
+	expect(node.with['node-version']).toBe('26.x');
+	const commands = job.steps.flatMap((step) =>
+		step.run ? shellCommands(step.run) : [],
+	);
 	const { packageManager } = JSON.parse(readFileSync('package.json', 'utf8'));
-	expect(packageManager).toBe(`npm@${npmVersion}`);
-	expect(job).toMatch(strictNpmInstall);
-	expect(job).toMatch(/npm run lint/);
-	expect(job).toMatch(/npm run test:run/);
-});
-
-it('disables dependency install scripts in CI jobs without the npm 12 policy', () => {
-	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	expect(commands).toContainEqual([
+		'npm',
+		'install',
+		'-g',
+		packageManager,
+		'--ignore-scripts',
+	]);
+	expect(commands).toContainEqual(strictNpmInstall);
+	expect(commands).toContainEqual(['npm', 'run', 'lint']);
+	expect(commands).toContainEqual(['npm', 'run', 'test:run']);
 	assertCiInstallPolicy(workflow);
 });
 
-it('rejects extra unrestricted installs and strict installs before pinned npm', () => {
-	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-	const strict = workflow.match(strictNpmInstall)[0];
-	for (const changed of [
-		workflow.replace(
-			pinnedNpmInstall,
-			(pin) => `              run: npm ci\n${pin}`,
-		),
-		workflow.replace(
-			strictNpmInstall,
-			(install) => `${install}\n              run: npm ci`,
-		),
-		workflow.replace(pinnedNpmInstall, (pin) => `${strict}\n${pin}`),
-	])
-		expect(() => assertCiInstallPolicy(changed)).toThrow();
+it('enforces the install policy in CI, Pages, and publishing workflows', () => {
+	for (const name of ['ci', 'pages', 'publish'])
+		assertCiInstallPolicy(
+			readFileSync(`.github/workflows/${name}.yml`, 'utf8'),
+		);
 });
 
-it('rejects policy bypasses through comments or older npm versions', () => {
-	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-	const job = workflow.split(/^ {4}npm-12:\s*$/m)[1].split(/^ {4}\w/m)[0];
-	expect(job.replace('npm@12.', 'npm@11.')).not.toMatch(pinnedNpmInstall);
-	for (const flag of [
-		'--strict-allow-scripts',
-		'--allow-git=none',
-		'--allow-remote=none',
-	]) {
-		const commented = job
-			.replace(/^ {14}run: npm ci .+$/m, '              # $&')
-			.concat(
-				'\n',
-				job.match(strictNpmInstall)[0].replace(` ${flag}`, ''),
-			);
-		expect(commented).not.toMatch(strictNpmInstall);
-	}
-	expect(job.replace(pinnedNpmInstall, '              # $&')).not.toMatch(
-		pinnedNpmInstall,
+it('checks installs even when YAML run values are quoted', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
 	);
+	expect(() =>
+		assertCiInstallPolicy(
+			stringify(workflow, { defaultStringType: 'QUOTE_DOUBLE' }),
+		),
+	).not.toThrow();
+	workflow.jobs['npm-12'].steps.push({ run: 'npm ci' });
+	expect(() =>
+		assertCiInstallPolicy(
+			stringify(workflow, { defaultStringType: 'QUOTE_DOUBLE' }),
+		),
+	).toThrow();
+});
+
+it.each([
+	['before pinned npm', 'npm ci', 0],
+	['after pinned npm', 'npm ci', -1],
+	['strict before pinned npm', strictNpmInstall.join(' '), 0],
+	['local npm install', 'npm install', -1],
+	['multiline install', 'echo preparing\nnpm ci', -1],
+	['chained install', 'echo preparing && npm ci', -1],
+	['continued install', 'npm \\\n ci', -1],
+])('rejects an unsafe install: %s', (_label, run, index) => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
+	);
+	workflow.jobs['npm-12'].steps.splice(index, 0, { run });
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it('rejects commented flags and downgraded or missing npm setup in valid workflows', () => {
+	const source = readFileSync('.github/workflows/ci.yml', 'utf8');
+	for (const flag of strictNpmInstall.slice(2)) {
+		const workflow = parseYaml(source);
+		const step = workflow.jobs['npm-12'].steps.find((item) =>
+			item.run?.startsWith('npm ci '),
+		);
+		step.run = step.run.replace(` ${flag}`, '');
+		expect(() =>
+			assertCiInstallPolicy(
+				`# ${strictNpmInstall.join(' ')}\n${stringify(workflow)}`,
+			),
+		).toThrow();
+	}
+	for (const replacement of [
+		'echo npm setup skipped',
+		'npm install -g npm@11.2.3 --ignore-scripts',
+	]) {
+		const workflow = parseYaml(source);
+		const step = workflow.jobs['npm-12'].steps.find((item) =>
+			item.run?.startsWith('npm install -g '),
+		);
+		step.run = replacement;
+		expect(() =>
+			assertCiInstallPolicy(
+				stringify(workflow, { defaultStringType: 'QUOTE_DOUBLE' }),
+			),
+		).toThrow();
+	}
+	for (const name of ['pages', 'publish']) {
+		const workflow = parseYaml(
+			readFileSync(`.github/workflows/${name}.yml`, 'utf8'),
+		);
+		const job = Object.values(workflow.jobs).find((item) =>
+			item.steps.some((step) => step.run === 'npm ci --ignore-scripts'),
+		);
+		job.steps.find((step) => step.run === 'npm ci --ignore-scripts').run =
+			'npm ci';
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	}
 });
