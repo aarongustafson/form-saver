@@ -17,44 +17,80 @@ const strictNpmInstall = [
 ];
 const shellCommands = (script) => {
 	const commands = [];
-	const visit = (node) => {
+	const root = parseShell(script);
+	const statements = [];
+	forEachChild(root, (node) => {
+		if (node.type === 'Statement') statements.push(node);
+	});
+	const visit = (node, ancestors = []) => {
 		if (node.errors) expect(node.errors).toEqual([]);
 		if (node.type === 'Command' && node.name) {
-			let words = [
+			const words = [
 				node.name,
 				...node.suffix.filter((item) => item.type === 'Word'),
 			].map((word) => word.value);
-			if (['env', 'sudo', 'command', 'exec'].includes(words[0])) {
-				const npm = words.indexOf('npm');
-				if (npm !== -1) words = words.slice(npm);
+			const npm = words.findIndex(
+				(word) => typeof word === 'string' && /(?:^|\/)npm$/.test(word),
+			);
+			if (npm !== -1) {
+				expect(npm).toBe(0);
+				expect(words[0]).toBe('npm');
+				if (!['run', 'publish', 'view', 'exec'].includes(words[1])) {
+					expect(ancestors.map((node) => node.type)).toEqual([
+						'Script',
+						'Statement',
+					]);
+					expect(ancestors[1].background).toBeUndefined();
+					expect(statements).toHaveLength(1);
+					expect(node.prefix).toEqual([]);
+					expect(
+						node.suffix.every((node) => node.type === 'Word'),
+					).toBe(true);
+				}
+				commands.push(words);
 			}
-			if (words[0] === 'npm') commands.push(words);
 		}
-		forEachChild(node, visit);
+		forEachChild(node, (child) => visit(child, [...ancestors, node]));
 	};
-	visit(parseShell(script));
+	visit(root);
 	return commands;
 };
 const assertCiInstallPolicy = (workflow) => {
 	const { packageManager } = JSON.parse(readFileSync('package.json', 'utf8'));
 	expect(packageManager).toMatch(/^npm@12\.\d+\.\d+$/);
-	for (const [name, job] of Object.entries(parseYaml(workflow).jobs)) {
+	const parsed = parseYaml(workflow);
+	for (const [name, job] of Object.entries(parsed.jobs)) {
 		let pinned = false;
+		let installed = false;
+		let requiresInstall = job.steps.some((step) =>
+			step.uses?.startsWith('actions/setup-node@'),
+		);
 		for (const step of job.steps) {
 			if (!step.run) continue;
 			for (const command of shellCommands(step.run)) {
-				if (['run', 'publish', 'view'].includes(command[1])) continue;
+				if (['run', 'publish'].includes(command[1])) {
+					requiresInstall = true;
+					continue;
+				}
+				if (command[1] === 'view') continue;
 				if (command[1] === 'exec') {
-					expect(command.slice(0, 4)).toEqual([
+					requiresInstall = true;
+					expect(command).toEqual([
 						'npm',
 						'exec',
 						'--no',
 						'--',
+						'marked',
+						'README.md',
 					]);
 					continue;
 				}
 				expect(step.if).toBeUndefined();
 				expect(step['continue-on-error']).toBeUndefined();
+				expect(job['continue-on-error']).toBeUndefined();
+				expect(step.shell).toBeUndefined();
+				expect(job.defaults?.run?.shell).toBeUndefined();
+				expect(parsed.defaults?.run?.shell).toBeUndefined();
 				if (name === 'npm-12' && command[1] === 'install') {
 					expect(command).toEqual([
 						'npm',
@@ -67,11 +103,14 @@ const assertCiInstallPolicy = (workflow) => {
 				} else if (name === 'npm-12') {
 					expect(pinned).toBe(true);
 					expect(command).toEqual(strictNpmInstall);
+					installed = true;
 				} else {
 					expect(command).toEqual(['npm', 'ci', '--ignore-scripts']);
+					installed = true;
 				}
 			}
 		}
+		if (requiresInstall || name === 'npm-12') expect(installed).toBe(true);
 	}
 };
 
@@ -246,16 +285,20 @@ it.each([
 });
 
 it.each([
-	"printf '%s\\n' 'informational text\nnpm ci'",
-	"cat <<'TEXT'\nnpm ci\nTEXT\n",
-	strictNpmInstall.join(' \\\n '),
-])('accepts shell text and valid continued strict commands: %s', (run) => {
-	const workflow = parseYaml(
-		readFileSync('.github/workflows/ci.yml', 'utf8'),
-	);
-	workflow.jobs['npm-12'].steps.push({ run });
-	expect(() => assertCiInstallPolicy(stringify(workflow))).not.toThrow();
-});
+	["printf '%s\\n' 'informational text\nnpm ci'", []],
+	["cat <<'TEXT'\nnpm ci\nTEXT\n", []],
+	[strictNpmInstall.join(' \\\n '), [strictNpmInstall]],
+])(
+	'accepts shell text and valid continued strict commands: %s',
+	(run, expected) => {
+		expect(shellCommands(run)).toEqual(expected);
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/ci.yml', 'utf8'),
+		);
+		workflow.jobs['npm-12'].steps.push({ run });
+		expect(() => assertCiInstallPolicy(stringify(workflow))).not.toThrow();
+	},
+);
 
 it.each(['npm install -g ', 'npm ci '])(
 	'requires an unconditional install step: %s',
@@ -267,6 +310,78 @@ it.each(['npm install -g ', 'npm ci '])(
 			item.run?.startsWith(command),
 		);
 		step.if = '${{ false }}';
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
+
+it.each([
+	[
+		'conditional bootstrap',
+		'npm install -g ',
+		(run) => `if false; then ${run}; fi`,
+	],
+	[
+		'conditional strict install',
+		'npm ci ',
+		(run) => `if false; then ${run}; fi`,
+	],
+	['ignored install failure', 'npm ci ', (run) => `${run} || true`],
+	['background install', 'npm ci ', (run) => `${run} &`],
+	['piped install', 'npm ci ', (run) => `${run} | cat`],
+	[
+		'disabled shell errors',
+		'npm ci ',
+		(run) => `set +e; ${run}; echo ignored`,
+	],
+	['printed bootstrap', 'npm install -g ', (run) => `env echo ${run}`],
+])(
+	'requires an executed, failure-propagating install: %s',
+	(_label, prefix, replace) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/ci.yml', 'utf8'),
+		);
+		const step = workflow.jobs['npm-12'].steps.find((step) =>
+			step.run?.startsWith(prefix),
+		);
+		step.run = replace(step.run);
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
+
+it.each([
+	['deleted install', null],
+	['unlisted wrapper', 'timeout 5 npm ci'],
+	['absolute npm path', '/usr/bin/npm ci'],
+	['nested npm exec', 'npm exec --no -- npm ci'],
+	['shell npm exec', 'npm exec --no -- sh -c "npm ci"'],
+])('requires the approved deployment install: %s', (_label, replacement) => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/pages.yml', 'utf8'),
+	);
+	const job = Object.values(workflow.jobs).find((job) =>
+		job.steps.some((step) => step.run === 'npm ci --ignore-scripts'),
+	);
+	if (replacement === null)
+		job.steps = job.steps.filter(
+			(step) => step.run !== 'npm ci --ignore-scripts',
+		);
+	else
+		job.steps.find((step) => step.run === 'npm ci --ignore-scripts').run =
+			replacement;
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it.each(['job error tolerance', 'custom error-tolerant shell'])(
+	'requires normal install failure handling: %s',
+	(mode) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/ci.yml', 'utf8'),
+		);
+		const job = workflow.jobs['npm-12'];
+		if (mode === 'job error tolerance') job['continue-on-error'] = true;
+		else
+			job.steps.find((step) => step.run?.startsWith('npm ci ')).shell =
+				'bash {0}';
 		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
 	},
 );
