@@ -6,6 +6,11 @@ const pullRequestEvent = (event) =>
 const draftJobGate =
 	/^ {8}if: github\.event_name != 'pull_request' \|\| !github\.event\.pull_request\.draft$/m;
 
+const strictNpmInstall =
+	/^ {14}run: npm ci --strict-allow-scripts --allow-git=none --allow-remote=none$/m;
+const pinnedNpmInstall =
+	/^ {14}run: npm install -g npm@(\d+\.\d+\.\d+) --ignore-scripts$/m;
+
 it('runs CI for pull requests targeting any branch, including stacked PRs', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 	const trigger = workflow.match(
@@ -97,15 +102,43 @@ it('checks a clean npm 12 install with unreviewed scripts rejected', () => {
 	const job = workflow.split(/^ {4}npm-12:\s*$/m)[1]?.split(/^ {4}\w/m)[0];
 	expect(job, 'A separate npm 12 job is required.').toBeDefined();
 	expect(job).toMatch(/os:\s*\[ubuntu-latest, macos-latest\]/);
+	expect(job).toMatch(/^ {8}runs-on: \$\{\{ matrix\.os \}\}$/m);
 	expect(job).toMatch(/node-version:\s*['"]?26/);
-	expect(job).toMatch(/npm install -g npm@12\.\d+\.\d+ --ignore-scripts/);
-	const npmVersion = job.match(
-		/npm install -g npm@(\d+\.\d+\.\d+) --ignore-scripts/,
-	)[1];
+	expect(job).toMatch(pinnedNpmInstall);
+	const npmVersion = job.match(pinnedNpmInstall)[1];
 	const { packageManager } = JSON.parse(readFileSync('package.json', 'utf8'));
 	expect(packageManager).toBe(`npm@${npmVersion}`);
-	expect(job).toMatch(/npm ci --strict-allow-scripts/);
-	expect(job).toMatch(/--allow-git=none --allow-remote=none/);
+	expect(job).toMatch(strictNpmInstall);
 	expect(job).toMatch(/npm run lint/);
 	expect(job).toMatch(/npm run test:run/);
+});
+
+it('disables dependency install scripts in CI jobs without the npm 12 policy', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const jobs = workflow.split(/^ {4}[\w-]+:\s*$/m);
+	for (const job of jobs.filter((body) => !pinnedNpmInstall.test(body))) {
+		for (const command of job.matchAll(/^\s+(?:- )?run: (npm ci[^\n]*)$/gm))
+			expect(command[1]).toBe('npm ci --ignore-scripts');
+	}
+});
+
+it('does not accept npm installation or policy flags only in YAML comments', () => {
+	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+	const job = workflow.split(/^ {4}npm-12:\s*$/m)[1].split(/^ {4}\w/m)[0];
+	for (const flag of [
+		'--strict-allow-scripts',
+		'--allow-git=none',
+		'--allow-remote=none',
+	]) {
+		const commented = job
+			.replace(/^ {14}run: npm ci .+$/m, '              # $&')
+			.concat(
+				'\n',
+				job.match(strictNpmInstall)[0].replace(` ${flag}`, ''),
+			);
+		expect(commented).not.toMatch(strictNpmInstall);
+	}
+	expect(job.replace(pinnedNpmInstall, '              # $&')).not.toMatch(
+		pinnedNpmInstall,
+	);
 });
