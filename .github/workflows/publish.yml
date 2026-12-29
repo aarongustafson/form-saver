@@ -31,6 +31,7 @@ jobs:
               with:
                   node-version: '24.x'
                   registry-url: 'https://registry.npmjs.org'
+                  package-manager-cache: false
 
             - name: Verify tag matches package version
               if: github.event_name == 'push'
@@ -39,7 +40,7 @@ jobs:
                   test "$GITHUB_REF_NAME" = "$expected_tag"
 
             - name: Install dependencies
-              run: npm ci
+              run: npm ci --ignore-scripts
 
             - name: Run linter
               run: npm run lint

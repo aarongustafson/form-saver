@@ -41,7 +41,7 @@ jobs:
                   cache: 'npm'
 
             - name: Install dependencies
-              run: npm ci
+              run: npm ci --ignore-scripts
 
             - name: Run linter
               if: matrix.node-version == '24.x'
@@ -58,6 +58,26 @@ jobs:
             - name: Check declarations
               run: npm run test:types
 
+    npm-12:
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 10
+        strategy:
+            matrix:
+                os: [ubuntu-latest, macos-latest]
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: '26.x'
+                  cache: 'npm'
+            - name: Install npm 12
+              run: npm install -g npm@12.2.3 --ignore-scripts
+            - name: Install dependencies with reviewed scripts
+              run: npm ci --strict-allow-scripts --allow-git=none --allow-remote=none
+            - run: npm run lint
+            - run: npm run test:run
+
     browser:
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         runs-on: ubuntu-latest
@@ -71,7 +91,7 @@ jobs:
               with:
                   node-version: 22.x
                   cache: npm
-            - run: npm ci
+            - run: npm ci --ignore-scripts
             - run: npm run test:browser -- --workers=1 --global-timeout=600000
             - name: Preserve browser failure evidence
               if: failure()

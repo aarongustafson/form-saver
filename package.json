@@ -89,7 +89,9 @@
 		"microlighter": "2.2.0",
 		"prettier": "^3.9.9",
 		"typescript": "7.0.2",
-		"vitest": "^5.0.5"
+		"unbash": "^6.0.6",
+		"vitest": "^5.0.5",
+		"yaml": "^2.9.1"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -97,5 +99,10 @@
 	"funding": {
 		"type": "github",
 		"url": "https://github.com/sponsors/aarongustafson"
+	},
+	"packageManager": "npm@12.2.3",
+	"allowScripts": {
+		"fsevents": false,
+		"unrs-resolver": false
 	}
 }

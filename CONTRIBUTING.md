@@ -75,10 +75,69 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 ## Development Setup
 
 1. Clone the repository
-2. Install dependencies: `npm install`
-3. Make your changes
-4. Run tests: `npm test`
-5. Run linter: `npm run lint`
+2. Use Node.js 26.
+3. Install the tested npm version: `npm install -g npm@12.2.3 --ignore-scripts`
+4. Install dependencies: `npm ci --strict-allow-scripts --allow-git=none --allow-remote=none`
+5. Make your changes
+6. Run tests: `npm test`
+7. Run linter: `npm run lint`
+
+### Dependency install scripts
+
+CI checks a clean install with npm 12 on Linux and macOS. It rejects
+unreviewed dependency install scripts and disallows Git and remote URL
+dependencies. npm 12 requires Node.js 22.22.2, 24.15.0, or newer compatible
+releases; CI uses Node.js 26. The `packageManager` field records the tested
+npm version; it doesn't install that version for you. This development
+toolchain doesn't change the component's runtime requirements.
+
+Other CI jobs, Pages builds, and npm publishing use `npm ci --ignore-scripts`
+so older npm versions cannot run dependency install scripts by ignoring
+the npm 12 policy.
+
+Workflow regressions accept a small set of reviewed commands, not arbitrary
+shell programs. When you add a command form, update its explicit contract and
+focused tests. These checks verify the authored workflows; they are not a
+general-purpose shell security analyzer. Keep dependency installs and commands
+that use them at the repository root, and pin npm again after changing Node.js.
+
+Keep the reviewed tag check before production publishing. Metadata scripts
+must retain their exact quoting, conditions, and failure handling. Diagnostics
+cannot redirect output, except for the reviewed README conversion; literal
+heredocs must use quoted delimiters. Changes to authored environment variables
+also need an explicit reviewed contract.
+
+These checks cover action-step environments and diagnostic shells too. Do not
+interpolate Actions expressions into run blocks. Keep diagnostics output-only;
+`printf` accepts the reviewed `%s\n` format. Retain both required npm 12 runners
+without matrix exclusions, and keep both explicit dependency script denials.
+
+Keep manual publishing dry-run by default, and set up Node.js 26 before npm
+runs in the npm 12 job. Use a literal checkout-root working directory or
+`${{ github.workspace }}`, without parent traversal or other expressions.
+
+Release checks protect both `v*` tags and the `dry-run`/`publish` choices.
+Keep script approvals package-specific and command syntax portable to container
+`sh`. Changes to the legacy README conversion need an updated literal contract.
+
+Publishing skips the automatic npm download cache and still installs the locked
+dependencies. CI keeps its existing cache settings.
+
+When dependencies change, run `npm install-scripts ls`.
+Review each script before allowing it with
+`npm install-scripts approve <package>` or denying it with
+`npm install-scripts deny <package>`,
+and commit the resulting `allowScripts` policy. Approvals are version-pinned
+by default; denials apply to every version, so revisit them when updating those
+packages. Do not approve all scripts without reviewing them. npm 12 normally
+skips unapproved scripts without failing the install; CI uses
+`--strict-allow-scripts` to make unreviewed scripts fail instead.
+
+This project denies `fsevents` and `unrs-resolver` install scripts. The former
+ships a prebuilt macOS binary, while the latter's postinstall attempts to
+recover missing optional native bindings by downloading them. Install optional
+dependencies normally rather than relying on that recovery; a platform without
+the required binding may need a separately reviewed solution.
 
 ## Testing
 
