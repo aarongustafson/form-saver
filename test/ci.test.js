@@ -16,11 +16,6 @@ const strictNpmInstall = [
 	'--allow-git=none',
 	'--allow-remote=none',
 ];
-const reviewedMetadataCommands = [
-	['node', '-p', "require('./package.json').version"],
-	['node', '-p', "require('./package.json').name"],
-	['test', '$GITHUB_REF_NAME', '=', '$expected_tag'],
-];
 const reviewedRunCommands = [
 	['npm', 'run', 'lint'],
 	['npm', 'run', 'test:run'],
@@ -54,9 +49,29 @@ const dryRunPublishCondition =
 	"github.event_name == 'workflow_dispatch' && github.event.inputs.publish_mode != 'publish'";
 const publishCondition =
 	"github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish_mode == 'publish')";
+const reviewedTagScript = `expected_tag="v$(node -p "require('./package.json').version")"
+test "$GITHUB_REF_NAME" = "$expected_tag"`;
+const reviewedVersionScript = `package_name="$(node -p "require('./package.json').name")"
+package_version="$(node -p "require('./package.json').version")"
+if npm view "$package_name@$package_version" version >/dev/null 2>&1; then
+  echo "published=true" >> "$GITHUB_OUTPUT"
+else
+  echo "published=false" >> "$GITHUB_OUTPUT"
+fi`;
 const shellCommands = (script) => {
+	const reviewedScript = script.replace(/\n$/, '');
+	if (reviewedScript === reviewedTagScript) return [['tag-check']];
+	if (reviewedScript === reviewedVersionScript) return [['package-version']];
 	const commands = [];
 	const root = parseShell(script);
+	const conversion =
+		root.commands.length === 3 &&
+		root.commands[0].command.name?.value === 'echo' &&
+		root.commands[2].command.name?.value === 'echo' &&
+		script.slice(
+			root.commands[1].command.pos,
+			root.commands[1].command.end,
+		) === 'npm exec --no -- marked README.md >> index.html';
 	const statements = [];
 	forEachChild(root, (node) => {
 		if (node.type === 'Statement') statements.push(node);
@@ -69,34 +84,40 @@ const shellCommands = (script) => {
 				...node.suffix.filter((item) => item.type === 'Word'),
 			].map((word) => word.value);
 			expect(node.prefix).toEqual([]);
-			expect([
-				'npm',
-				'node',
-				'test',
-				'echo',
-				'printf',
-				'cat',
-				'rm',
-			]).toContain(words[0]);
-			if (['node', 'test'].includes(words[0]))
-				expect(reviewedMetadataCommands).toContainEqual(words);
-			if (words[0] === 'cat') expect(words).toEqual(['cat']);
+			expect(['npm', 'echo', 'printf', 'cat', 'rm']).toContain(words[0]);
+			expect(ancestors.map((node) => node.type)).toEqual([
+				'Script',
+				'Statement',
+			]);
+			expect(ancestors[1].background).toBeUndefined();
+			const redirects = node.suffix.filter(
+				(node) => node.type !== 'Word',
+			);
+			if (words[0] === 'cat') {
+				expect(words).toEqual(['cat']);
+				expect(statements).toHaveLength(1);
+				expect(redirects).toHaveLength(1);
+				expect(redirects[0]).toMatchObject({
+					type: 'HereDoc',
+					operator: '<<',
+					descriptor: undefined,
+					delimiter: { quoted: true },
+				});
+			} else if (conversion && ['npm', 'echo'].includes(words[0])) {
+				expect(
+					redirects.map((node) => script.slice(node.pos, node.end)),
+				).toEqual([
+					node === root.commands[0].command
+						? '> index.html'
+						: '>> index.html',
+				]);
+			} else expect(redirects).toEqual([]);
 			if (words[0] === 'rm')
 				expect(words).toEqual(['rm', '-r', 'node_modules']);
 			if (['npm', 'rm'].includes(words[0])) {
-				if (words[0] === 'rm' || words[1] !== 'view') {
-					expect(ancestors.map((node) => node.type)).toEqual([
-						'Script',
-						'Statement',
-					]);
-					expect(ancestors[1].background).toBeUndefined();
-					if (words[1] !== 'exec') {
-						expect(statements).toHaveLength(1);
-						expect(
-							node.suffix.every((node) => node.type === 'Word'),
-						).toBe(true);
-					}
-				}
+				if (words[1] === 'exec' && conversion)
+					expect(statements).toHaveLength(3);
+				else expect(statements).toHaveLength(1);
 				commands.push(words);
 			}
 		}
@@ -113,6 +134,9 @@ const assertCiInstallPolicy = (workflow) => {
 		let pinned = false;
 		let installed = false;
 		let hasInstall = false;
+		let tagChecked = false;
+		let versionChecked = false;
+		let hasProductionPublish = false;
 		let requiresInstall = job.steps.some((step) =>
 			step.uses?.startsWith('actions/setup-node@'),
 		);
@@ -127,6 +151,19 @@ const assertCiInstallPolicy = (workflow) => {
 				}
 			}
 			if (!step.run) continue;
+			for (const entry of Object.entries({
+				...parsed.env,
+				...job.env,
+				...step.env,
+			})) {
+				expect(entry).toEqual([
+					'PLAYWRIGHT_JSON_OUTPUT_NAME',
+					'playwright-report/browser-results.json',
+				]);
+				expect(step.run).toBe(
+					'npm run test:browser -- --workers=1 --global-timeout=600000 --reporter=dot,json',
+				);
+			}
 			const directory =
 				step['working-directory'] ??
 				job.defaults?.run?.['working-directory'] ??
@@ -142,20 +179,22 @@ const assertCiInstallPolicy = (workflow) => {
 				),
 			).toBe(resolve());
 			for (const command of shellCommands(step.run)) {
-				if (command[1] === 'view') {
-					expect(command).toEqual([
-						'npm',
-						'view',
-						'$package_name@$package_version',
-						'version',
-					]);
-					continue;
-				}
 				expect(step['continue-on-error']).toBeUndefined();
 				expect(job['continue-on-error']).toBeUndefined();
 				expect(step.shell).toBeUndefined();
 				expect(job.defaults?.run?.shell).toBeUndefined();
 				expect(parsed.defaults?.run?.shell).toBeUndefined();
+				if (command[0] === 'tag-check') {
+					expect(step.if).toBe("github.event_name == 'push'");
+					tagChecked = true;
+					continue;
+				}
+				if (command[0] === 'package-version') {
+					expect(step.if).toBeUndefined();
+					expect(step.id).toBe('package-version');
+					versionChecked = true;
+					continue;
+				}
 				if (command[0] === 'rm') {
 					expect(step.if).toBeUndefined();
 					installed = false;
@@ -184,6 +223,7 @@ const assertCiInstallPolicy = (workflow) => {
 						]);
 						expect(step.if).toBe(dryRunPublishCondition);
 					} else {
+						expect(tagChecked).toBe(true);
 						expect(command).toEqual([
 							'npm',
 							'publish',
@@ -195,6 +235,9 @@ const assertCiInstallPolicy = (workflow) => {
 							publishCondition,
 							`(${publishCondition}) && steps.package-version.outputs.published != 'true'`,
 						]).toContain(step.if);
+						if (step.if !== publishCondition)
+							expect(versionChecked).toBe(true);
+						hasProductionPublish = true;
 					}
 					requiresInstall = true;
 					continue;
@@ -234,6 +277,7 @@ const assertCiInstallPolicy = (workflow) => {
 			}
 		}
 		if (requiresInstall || name === 'npm-12') expect(hasInstall).toBe(true);
+		if (name === 'publish') expect(hasProductionPublish).toBe(true);
 	}
 };
 
@@ -425,6 +469,10 @@ it.each([
 	['unreviewed executable', 'unreviewed-workflow-command', -1],
 	['unreviewed npm task', 'npm run unreviewed-task', -1],
 	['unreviewed npm query', 'npm view example dist.tarball', -1],
+	['diagnostic file output', 'printf data > package.json', -1],
+	['persistent environment output', 'echo data >> "$GITHUB_ENV"', -1],
+	['redirected heredoc', "cat <<'TEXT' > package.json\ndata\nTEXT\n", -1],
+	['unquoted heredoc', 'cat <<TEXT\n$GITHUB_ENV\nTEXT\n', -1],
 	['background consumer', 'npm run lint &', -1],
 	['piped consumer', 'npm run lint | cat', -1],
 	['conditional consumer', 'if printf ready; then npm run lint; fi', -1],
@@ -713,3 +761,90 @@ it('rejects commented flags and downgraded or missing npm setup in valid workflo
 		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
 	}
 });
+
+it.each([
+	'missing',
+	'disabled',
+	'ignored failure',
+	'custom shell',
+	'background',
+	'literal variable',
+])('requires the executed publishing tag guard: %s', (mode) => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/publish.yml', 'utf8'),
+	);
+	const job = workflow.jobs.publish;
+	const index = job.steps.findIndex((step) =>
+		step.run?.includes('test "$GITHUB_REF_NAME"'),
+	);
+	const step = job.steps[index];
+	if (mode === 'missing') job.steps.splice(index, 1);
+	if (mode === 'disabled') step.if = '${{ false }}';
+	if (mode === 'ignored failure') step['continue-on-error'] = true;
+	if (mode === 'custom shell') step.shell = 'bash {0}';
+	if (mode === 'background') step.run = `${step.run.trimEnd()} &`;
+	if (mode === 'literal variable')
+		step.run = step.run.replace('"$expected_tag"', "'$expected_tag'");
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it('retains the production publish invocation', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/publish.yml', 'utf8'),
+	);
+	workflow.jobs.publish.steps = workflow.jobs.publish.steps.filter(
+		(step) => !step.run?.startsWith('npm publish --provenance'),
+	);
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it.each(['disabled', 'ignored failure', 'custom shell', 'literal package'])(
+	'requires the reviewed metadata lookup execution: %s',
+	(mode) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/publish.yml', 'utf8'),
+		);
+		const job = workflow.jobs.publish;
+		let step = job.steps.find((step) => step.id === 'package-version');
+		if (!step) {
+			step = {
+				id: 'package-version',
+				run: `package_name="$(node -p "require('./package.json').name")"
+package_version="$(node -p "require('./package.json').version")"
+if npm view "$package_name@$package_version" version >/dev/null 2>&1; then
+  echo "published=true" >> "$GITHUB_OUTPUT"
+else
+  echo "published=false" >> "$GITHUB_OUTPUT"
+fi`,
+			};
+			job.steps.push(step);
+		}
+		expect(() => assertCiInstallPolicy(stringify(workflow))).not.toThrow();
+		if (mode === 'disabled') step.if = '${{ false }}';
+		if (mode === 'ignored failure') step['continue-on-error'] = true;
+		if (mode === 'custom shell') step.shell = 'bash {0}';
+		if (mode === 'literal package')
+			step.run = step.run.replace(
+				'"$package_name@$package_version"',
+				"'$package_name@$package_version'",
+			);
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
+
+it.each(['workflow', 'job', 'step'])(
+	'rejects unreviewed effective environment configuration: %s',
+	(level) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/publish.yml', 'utf8'),
+		);
+		const job = workflow.jobs.publish;
+		const step = job.steps.find((step) =>
+			step.run?.includes('test "$GITHUB_REF_NAME"'),
+		);
+		const target =
+			level === 'workflow' ? workflow : level === 'job' ? job : step;
+		target.env = { NODE_OPTIONS: '--no-warnings' };
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);

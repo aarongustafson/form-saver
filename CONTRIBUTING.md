@@ -101,6 +101,12 @@ focused tests. These checks verify the authored workflows; they are not a
 general-purpose shell security analyzer. Keep dependency installs and commands
 that use them at the repository root, and pin npm again after changing Node.js.
 
+Keep the reviewed tag check before production publishing. Metadata scripts
+must retain their exact quoting, conditions, and failure handling. Diagnostics
+cannot redirect output, except for the reviewed README conversion; literal
+heredocs must use quoted delimiters. Changes to authored environment variables
+also need an explicit reviewed contract.
+
 Publishing skips the automatic npm download cache and still installs the locked
 dependencies. CI keeps its existing cache settings.
 
