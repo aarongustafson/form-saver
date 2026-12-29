@@ -58,6 +58,14 @@ if npm view "$package_name@$package_version" version >/dev/null 2>&1; then
 else
   echo "published=false" >> "$GITHUB_OUTPUT"
 fi`;
+const reviewedReadmeCommands = [
+	[
+		'echo',
+		'<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>list-filter</title><style>body{max-width:800px;margin:2rem auto;padding:0 1rem;font-family:system-ui,-apple-system,sans-serif;line-height:1.6}code{background:#f4f4f4;padding:2px 6px;border-radius:3px}pre{background:#f4f4f4;padding:1rem;border-radius:5px;overflow-x:auto}pre code{background:none;padding:0}</style></head><body>',
+	],
+	['npm', 'exec', '--no', '--', 'marked', 'README.md'],
+	['echo', '</body></html>'],
+];
 const shellCommands = (script) => {
 	expect(script).not.toContain('${{');
 	const reviewedScript = script.replace(/\n$/, '');
@@ -78,12 +86,22 @@ const shellCommands = (script) => {
 			root.commands[1].command.pos,
 			root.commands[1].command.end,
 		) === 'npm exec --no -- marked README.md >> index.html';
+	if (conversion)
+		expect(
+			root.commands.map(({ command }) => [
+				command.name.value,
+				...command.suffix
+					.filter((node) => node.type === 'Word')
+					.map((word) => word.value),
+			]),
+		).toEqual(reviewedReadmeCommands);
 	const statements = [];
 	forEachChild(root, (node) => {
 		if (node.type === 'Statement') statements.push(node);
 	});
 	const visit = (node, ancestors = []) => {
 		if (node.errors) expect(node.errors).toEqual([]);
+		expect(['AnsiCQuoted', 'LocaleString']).not.toContain(node.type);
 		if (node.type === 'Command') {
 			expect(node.name).toBeDefined();
 			const words = [
@@ -137,6 +155,7 @@ const shellCommands = (script) => {
 const assertCiInstallPolicy = (
 	workflow,
 	manifest = JSON.parse(readFileSync('package.json', 'utf8')),
+	publishing = false,
 ) => {
 	const { packageManager, allowScripts } = manifest;
 	expect(packageManager).toMatch(/^npm@12\.\d+\.\d+$/);
@@ -144,17 +163,25 @@ const assertCiInstallPolicy = (
 		fsevents: false,
 		'unrs-resolver': false,
 	});
+	for (const [name, approved] of Object.entries(allowScripts))
+		if (approved === true) expect(name).not.toContain('*');
 	const parsed = parseYaml(workflow);
-	const publishing = Boolean(
-		parsed.on?.push?.tags ||
-		parsed.on?.workflow_dispatch?.inputs?.publish_mode,
-	);
-	if (publishing)
+	if (publishing) {
+		expect(parsed.on?.push?.tags).toEqual(['v*']);
 		expect(
 			parsed.on?.workflow_dispatch?.inputs?.publish_mode?.default,
 		).toBe('dry-run');
+		expect(
+			parsed.on?.workflow_dispatch?.inputs?.publish_mode?.options,
+		).toEqual(['dry-run', 'publish']);
+	}
 	let hasProductionPublish = false;
 	for (const [name, job] of Object.entries(parsed.jobs)) {
+		if (publishing) expect(job.if).toBeUndefined();
+		if (['npm-12', 'browser'].includes(name))
+			expect(job.if).toBe(
+				"github.event_name != 'pull_request' || !github.event.pull_request.draft",
+			);
 		let nodeReady = false;
 		let pinned = false;
 		let installed = false;
@@ -314,6 +341,33 @@ const assertCiInstallPolicy = (
 	if (publishing) expect(hasProductionPublish).toBe(true);
 };
 
+const isProductionPublishStep = (step) =>
+	typeof step.run === 'string' &&
+	shellCommands(step.run).some(
+		(command) =>
+			command[0] === 'npm' &&
+			command[1] === 'publish' &&
+			command[2] === '--provenance',
+	);
+const publishingFixture = () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/publish.yml', 'utf8'),
+	);
+	const entry = Object.entries(workflow.jobs).find(([, job]) =>
+		job.steps.some(isProductionPublishStep),
+	);
+	expect(entry, 'A production publishing job is required.').toBeDefined();
+	const [id, job] = entry;
+	workflow.jobs[`${id}-fixture`] = job;
+	delete workflow.jobs[id];
+	return {
+		workflow,
+		job,
+		assertPolicy: () =>
+			assertCiInstallPolicy(stringify(workflow), undefined, true),
+	};
+};
+
 it('runs CI for pull requests targeting any branch, including stacked PRs', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 	const trigger = workflow.match(
@@ -431,6 +485,8 @@ it('enforces the install policy in CI, Pages, and publishing workflows', () => {
 	for (const name of ['ci', 'pages', 'publish'])
 		assertCiInstallPolicy(
 			readFileSync(`.github/workflows/${name}.yml`, 'utf8'),
+			undefined,
+			name === 'publish',
 		);
 });
 
@@ -691,15 +747,12 @@ it.each([
 });
 
 it('retains the dry-run flag in the manual publishing command', () => {
-	const workflow = parseYaml(
-		readFileSync('.github/workflows/publish.yml', 'utf8'),
-	);
-	const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
-	const step = steps.find(
+	const { job, assertPolicy } = publishingFixture();
+	const step = job.steps.find(
 		(step) => step.run === 'npm publish --dry-run --access public',
 	);
 	step.run = 'npm publish --access public';
-	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	expect(assertPolicy).toThrow();
 });
 
 it.each(['workflow', 'job', 'step'])(
@@ -816,10 +869,7 @@ it.each([
 	'background',
 	'literal variable',
 ])('requires the executed publishing tag guard: %s', (mode) => {
-	const workflow = parseYaml(
-		readFileSync('.github/workflows/publish.yml', 'utf8'),
-	);
-	const job = workflow.jobs.publish;
+	const { job, assertPolicy } = publishingFixture();
 	const index = job.steps.findIndex((step) =>
 		step.run?.includes('test "$GITHUB_REF_NAME"'),
 	);
@@ -831,26 +881,19 @@ it.each([
 	if (mode === 'background') step.run = `${step.run.trimEnd()} &`;
 	if (mode === 'literal variable')
 		step.run = step.run.replace('"$expected_tag"', "'$expected_tag'");
-	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	expect(assertPolicy).toThrow();
 });
 
 it('retains the production publish invocation', () => {
-	const workflow = parseYaml(
-		readFileSync('.github/workflows/publish.yml', 'utf8'),
-	);
-	workflow.jobs.publish.steps = workflow.jobs.publish.steps.filter(
-		(step) => !step.run?.startsWith('npm publish --provenance'),
-	);
-	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	const { job, assertPolicy } = publishingFixture();
+	job.steps = job.steps.filter((step) => !isProductionPublishStep(step));
+	expect(assertPolicy).toThrow();
 });
 
 it.each(['disabled', 'ignored failure', 'custom shell', 'literal package'])(
 	'requires the reviewed metadata lookup execution: %s',
 	(mode) => {
-		const workflow = parseYaml(
-			readFileSync('.github/workflows/publish.yml', 'utf8'),
-		);
-		const job = workflow.jobs.publish;
+		const { job, assertPolicy } = publishingFixture();
 		let step = job.steps.find((step) => step.id === 'package-version');
 		if (!step) {
 			step = {
@@ -865,7 +908,7 @@ fi`,
 			};
 			job.steps.push(step);
 		}
-		expect(() => assertCiInstallPolicy(stringify(workflow))).not.toThrow();
+		expect(assertPolicy).not.toThrow();
 		if (mode === 'disabled') step.if = '${{ false }}';
 		if (mode === 'ignored failure') step['continue-on-error'] = true;
 		if (mode === 'custom shell') step.shell = 'bash {0}';
@@ -874,24 +917,21 @@ fi`,
 				'"$package_name@$package_version"',
 				"'$package_name@$package_version'",
 			);
-		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+		expect(assertPolicy).toThrow();
 	},
 );
 
 it.each(['workflow', 'job', 'step'])(
 	'rejects unreviewed effective environment configuration: %s',
 	(level) => {
-		const workflow = parseYaml(
-			readFileSync('.github/workflows/publish.yml', 'utf8'),
-		);
-		const job = workflow.jobs.publish;
+		const { workflow, job, assertPolicy } = publishingFixture();
 		const step = job.steps.find((step) =>
 			step.run?.includes('test "$GITHUB_REF_NAME"'),
 		);
 		const target =
 			level === 'workflow' ? workflow : level === 'job' ? job : step;
 		target.env = { NODE_OPTIONS: '--no-warnings' };
-		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+		expect(assertPolicy).toThrow();
 	},
 );
 
@@ -942,11 +982,9 @@ it('rejects matrix exclusions that remove required npm 12 runners', () => {
 });
 
 it('keeps manual production publishing explicitly opt-in', () => {
-	const workflow = parseYaml(
-		readFileSync('.github/workflows/publish.yml', 'utf8'),
-	);
+	const { workflow, assertPolicy } = publishingFixture();
 	workflow.on.workflow_dispatch.inputs.publish_mode.default = 'publish';
-	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	expect(assertPolicy).toThrow();
 });
 
 it.each(['missing', 'after the first bootstrap'])(
@@ -971,17 +1009,10 @@ it.each(['missing', 'after the first bootstrap'])(
 );
 
 it('requires production publishing independently of its job name', () => {
-	const workflow = parseYaml(
-		readFileSync('.github/workflows/publish.yml', 'utf8'),
-	);
-	const job = workflow.jobs.publish;
-	workflow.jobs.release = job;
-	delete workflow.jobs.publish;
-	expect(() => assertCiInstallPolicy(stringify(workflow))).not.toThrow();
-	job.steps = job.steps.filter(
-		(step) => !step.run?.startsWith('npm publish --provenance'),
-	);
-	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	const { job, assertPolicy } = publishingFixture();
+	expect(assertPolicy).not.toThrow();
+	job.steps = job.steps.filter((step) => !isProductionPublishStep(step));
+	expect(assertPolicy).toThrow();
 });
 
 it.each(['${{ runner.temp }}/..', 'intermediate/..'])(
@@ -996,3 +1027,94 @@ it.each(['${{ runner.temp }}/..', 'intermediate/..'])(
 		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
 	},
 );
+
+it.each(['missing tag trigger', 'missing publish choice', 'missing events'])(
+	'protects the publishing entry points: %s',
+	(mode) => {
+		const { workflow, assertPolicy } = publishingFixture();
+		if (mode === 'missing tag trigger') delete workflow.on.push;
+		if (mode === 'missing publish choice')
+			workflow.on.workflow_dispatch.inputs.publish_mode.options = [
+				'dry-run',
+			];
+		if (mode === 'missing events') workflow.on = {};
+		expect(assertPolicy).toThrow();
+	},
+);
+
+it.each(["npm ci $'--ignore-scripts'", 'npm ci $"--ignore-scripts"'])(
+	'rejects Bash-only quoting in container installs: %s',
+	(run) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/ci.yml', 'utf8'),
+		);
+		workflow.jobs.browser.steps.find((step) =>
+			step.run?.startsWith('npm ci '),
+		).run = run;
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
+
+it.each(['*', '@scope/*'])(
+	'rejects blanket approvals without rejecting package-specific approvals: %s',
+	(pattern) => {
+		const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+		const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+		manifest.allowScripts['reviewed-helper'] = true;
+		expect(() => assertCiInstallPolicy(workflow, manifest)).not.toThrow();
+		manifest.allowScripts[pattern] = true;
+		expect(() => assertCiInstallPolicy(workflow, manifest)).toThrow();
+	},
+);
+
+it.each(['opening markup', 'closing markup', 'echo options'])(
+	'keeps the complete reviewed README conversion: %s',
+	(mode) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/pages.yml', 'utf8'),
+		);
+		const job = Object.values(workflow.jobs).find((job) =>
+			job.steps.some((step) => step.run === 'npm ci --ignore-scripts'),
+		);
+		const install = job.steps.findIndex(
+			(step) => step.run === 'npm ci --ignore-scripts',
+		);
+		const step = {
+			run: `echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>list-filter</title><style>body{max-width:800px;margin:2rem auto;padding:0 1rem;font-family:system-ui,-apple-system,sans-serif;line-height:1.6}code{background:#f4f4f4;padding:2px 6px;border-radius:3px}pre{background:#f4f4f4;padding:1rem;border-radius:5px;overflow-x:auto}pre code{background:none;padding:0}</style></head><body>' > index.html
+npm exec --no -- marked README.md >> index.html
+echo '</body></html>' >> index.html`,
+		};
+		job.steps.splice(install + 1, 0, step);
+		expect(() => assertCiInstallPolicy(stringify(workflow))).not.toThrow();
+		if (mode === 'opening markup')
+			step.run = step.run.replace(
+				'<!DOCTYPE html>',
+				'<!DOCTYPE altered>',
+			);
+		if (mode === 'closing markup')
+			step.run = step.run.replace(
+				"echo '</body></html>'",
+				"echo 'changed'",
+			);
+		if (mode === 'echo options')
+			step.run = step.run.replace(/^echo /, 'echo -e ');
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
+
+it.each(['npm-12', 'browser'])(
+	'requires the reviewed ready-job condition: %s',
+	(name) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/ci.yml', 'utf8'),
+		);
+		workflow.jobs[name].if = '${{ false }}';
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
+
+it('does not let a job condition disable publishing', () => {
+	const { job, assertPolicy } = publishingFixture();
+	job.if = '${{ false }}';
+	expect(assertPolicy).toThrow();
+});

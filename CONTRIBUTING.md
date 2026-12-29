@@ -116,6 +116,10 @@ Keep manual publishing dry-run by default, and set up Node.js 26 before npm
 runs in the npm 12 job. Use a literal checkout-root working directory or
 `${{ github.workspace }}`, without parent traversal or other expressions.
 
+Release checks protect both `v*` tags and the `dry-run`/`publish` choices.
+Keep script approvals package-specific and command syntax portable to container
+`sh`. Changes to the legacy README conversion need an updated literal contract.
+
 Publishing skips the automatic npm download cache and still installs the locked
 dependencies. CI keeps its existing cache settings.
 
