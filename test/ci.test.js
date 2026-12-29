@@ -59,11 +59,17 @@ else
   echo "published=false" >> "$GITHUB_OUTPUT"
 fi`;
 const shellCommands = (script) => {
+	expect(script).not.toContain('${{');
 	const reviewedScript = script.replace(/\n$/, '');
 	if (reviewedScript === reviewedTagScript) return [['tag-check']];
 	if (reviewedScript === reviewedVersionScript) return [['package-version']];
 	const commands = [];
 	const root = parseShell(script);
+	expect(root.errors ?? []).toEqual([]);
+	for (const statement of root.commands) {
+		expect(statement.type).toBe('Statement');
+		expect(statement.command.type).toBe('Command');
+	}
 	const conversion =
 		root.commands.length === 3 &&
 		root.commands[0].command.name?.value === 'echo' &&
@@ -78,13 +84,15 @@ const shellCommands = (script) => {
 	});
 	const visit = (node, ancestors = []) => {
 		if (node.errors) expect(node.errors).toEqual([]);
-		if (node.type === 'Command' && node.name) {
+		if (node.type === 'Command') {
+			expect(node.name).toBeDefined();
 			const words = [
 				node.name,
 				...node.suffix.filter((item) => item.type === 'Word'),
 			].map((word) => word.value);
 			expect(node.prefix).toEqual([]);
 			expect(['npm', 'echo', 'printf', 'cat', 'rm']).toContain(words[0]);
+			if (words[0] === 'printf') expect(words[1]).toBe('%s\\n');
 			expect(ancestors.map((node) => node.type)).toEqual([
 				'Script',
 				'Statement',
@@ -126,9 +134,16 @@ const shellCommands = (script) => {
 	visit(root);
 	return commands;
 };
-const assertCiInstallPolicy = (workflow) => {
-	const { packageManager } = JSON.parse(readFileSync('package.json', 'utf8'));
+const assertCiInstallPolicy = (
+	workflow,
+	manifest = JSON.parse(readFileSync('package.json', 'utf8')),
+) => {
+	const { packageManager, allowScripts } = manifest;
 	expect(packageManager).toMatch(/^npm@12\.\d+\.\d+$/);
+	expect(allowScripts).toMatchObject({
+		fsevents: false,
+		'unrs-resolver': false,
+	});
 	const parsed = parseYaml(workflow);
 	for (const [name, job] of Object.entries(parsed.jobs)) {
 		let pinned = false;
@@ -140,6 +155,12 @@ const assertCiInstallPolicy = (workflow) => {
 		let requiresInstall = job.steps.some((step) =>
 			step.uses?.startsWith('actions/setup-node@'),
 		);
+		if (name === 'npm-12') {
+			expect(job.strategy.matrix).toEqual({
+				os: ['ubuntu-latest', 'macos-latest'],
+			});
+			expect(job['runs-on']).toBe('${{ matrix.os }}');
+		}
 		for (const step of job.steps) {
 			if (step.uses?.startsWith('actions/setup-node@')) {
 				pinned = false;
@@ -150,7 +171,6 @@ const assertCiInstallPolicy = (workflow) => {
 					expect(step['continue-on-error']).toBeUndefined();
 				}
 			}
-			if (!step.run) continue;
 			for (const entry of Object.entries({
 				...parsed.env,
 				...job.env,
@@ -164,6 +184,13 @@ const assertCiInstallPolicy = (workflow) => {
 					'npm run test:browser -- --workers=1 --global-timeout=600000 --reporter=dot,json',
 				);
 			}
+			if (step.run === undefined) continue;
+			expect(typeof step.run).toBe('string');
+			expect(step['continue-on-error']).toBeUndefined();
+			expect(job['continue-on-error']).toBeUndefined();
+			expect(step.shell).toBeUndefined();
+			expect(job.defaults?.run?.shell).toBeUndefined();
+			expect(parsed.defaults?.run?.shell).toBeUndefined();
 			const directory =
 				step['working-directory'] ??
 				job.defaults?.run?.['working-directory'] ??
@@ -179,11 +206,6 @@ const assertCiInstallPolicy = (workflow) => {
 				),
 			).toBe(resolve());
 			for (const command of shellCommands(step.run)) {
-				expect(step['continue-on-error']).toBeUndefined();
-				expect(job['continue-on-error']).toBeUndefined();
-				expect(step.shell).toBeUndefined();
-				expect(job.defaults?.run?.shell).toBeUndefined();
-				expect(parsed.defaults?.run?.shell).toBeUndefined();
 				if (command[0] === 'tag-check') {
 					expect(step.if).toBe("github.event_name == 'push'");
 					tagChecked = true;
@@ -473,6 +495,19 @@ it.each([
 	['persistent environment output', 'echo data >> "$GITHUB_ENV"', -1],
 	['redirected heredoc', "cat <<'TEXT' > package.json\ndata\nTEXT\n", -1],
 	['unquoted heredoc', 'cat <<TEXT\n$GITHUB_ENV\nTEXT\n', -1],
+	['standalone redirection', '> package.json', -1],
+	['assignment-only redirection', 'A=1 > package.json', -1],
+	['Actions expression', "echo '${{ env.COMMAND }}'", -1],
+	[
+		'Actions expression in a quoted heredoc',
+		"cat <<'TEXT'\n${{ env.COMMAND }}\nTEXT\n",
+		-1,
+	],
+	[
+		'printf variable assignment',
+		"printf -v 'items[$(npm ci)]' '%s' value",
+		-1,
+	],
 	['background consumer', 'npm run lint &', -1],
 	['piped consumer', 'npm run lint | cat', -1],
 	['conditional consumer', 'if printf ready; then npm run lint; fi', -1],
@@ -848,3 +883,49 @@ it.each(['workflow', 'job', 'step'])(
 		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
 	},
 );
+
+it.each(['echo ready', ''])(
+	'checks custom shells even without tracked commands: %j',
+	(run) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/ci.yml', 'utf8'),
+		);
+		workflow.jobs['npm-12'].steps.push({
+			run,
+			shell: 'bash -c "npm ci" {0}',
+		});
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
+
+it('checks authored environments on action steps', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
+	);
+	workflow.jobs['npm-12'].steps.find((step) =>
+		step.uses?.startsWith('actions/setup-node@'),
+	).env = { NODE_OPTIONS: '--no-warnings' };
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it.each(['fsevents', 'unrs-resolver'])(
+	'keeps the explicit dependency script denial: %s',
+	(name) => {
+		const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+		manifest.allowScripts[name] = true;
+		expect(() =>
+			assertCiInstallPolicy(
+				readFileSync('.github/workflows/ci.yml', 'utf8'),
+				manifest,
+			),
+		).toThrow();
+	},
+);
+
+it('rejects matrix exclusions that remove required npm 12 runners', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
+	);
+	workflow.jobs['npm-12'].strategy.matrix.exclude = [{ os: 'macos-latest' }];
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});

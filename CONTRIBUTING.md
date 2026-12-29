@@ -107,6 +107,11 @@ cannot redirect output, except for the reviewed README conversion; literal
 heredocs must use quoted delimiters. Changes to authored environment variables
 also need an explicit reviewed contract.
 
+These checks cover action-step environments and diagnostic shells too. Do not
+interpolate Actions expressions into run blocks. Keep diagnostics output-only;
+`printf` accepts the reviewed `%s\n` format. Retain both required npm 12 runners
+without matrix exclusions, and keep both explicit dependency script denials.
+
 Publishing skips the automatic npm download cache and still installs the locked
 dependencies. CI keeps its existing cache settings.
 
