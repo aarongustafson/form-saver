@@ -21,6 +21,39 @@ const reviewedMetadataCommands = [
 	['node', '-p', "require('./package.json').name"],
 	['test', '$GITHUB_REF_NAME', '=', '$expected_tag'],
 ];
+const reviewedRunCommands = [
+	['npm', 'run', 'lint'],
+	['npm', 'run', 'test:run'],
+	['npm', 'run', 'test:coverage'],
+	['npm', 'run', 'test:types'],
+	['npm', 'run', 'pages:build'],
+	[
+		'npm',
+		'run',
+		'test:browser',
+		'--',
+		'--workers=1',
+		'--global-timeout=600000',
+	],
+	[
+		'npm',
+		'run',
+		'test:browser',
+		'--',
+		'--workers=1',
+		'--global-timeout=600000',
+		'--reporter=dot,json',
+	],
+];
+const matrixRunConditions = {
+	lint: "matrix.node-version == '24.x'",
+	'test:run': "matrix.node-version != '22.x'",
+	'test:coverage': "matrix.node-version == '22.x'",
+};
+const dryRunPublishCondition =
+	"github.event_name == 'workflow_dispatch' && github.event.inputs.publish_mode != 'publish'";
+const publishCondition =
+	"github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish_mode == 'publish')";
 const shellCommands = (script) => {
 	const commands = [];
 	const root = parseShell(script);
@@ -35,6 +68,7 @@ const shellCommands = (script) => {
 				node.name,
 				...node.suffix.filter((item) => item.type === 'Word'),
 			].map((word) => word.value);
+			expect(node.prefix).toEqual([]);
 			expect([
 				'npm',
 				'node',
@@ -50,20 +84,18 @@ const shellCommands = (script) => {
 			if (words[0] === 'rm')
 				expect(words).toEqual(['rm', '-r', 'node_modules']);
 			if (['npm', 'rm'].includes(words[0])) {
-				if (
-					words[0] === 'rm' ||
-					!['run', 'publish', 'view', 'exec'].includes(words[1])
-				) {
+				if (words[0] === 'rm' || words[1] !== 'view') {
 					expect(ancestors.map((node) => node.type)).toEqual([
 						'Script',
 						'Statement',
 					]);
 					expect(ancestors[1].background).toBeUndefined();
-					expect(statements).toHaveLength(1);
-					expect(node.prefix).toEqual([]);
-					expect(
-						node.suffix.every((node) => node.type === 'Word'),
-					).toBe(true);
+					if (words[1] !== 'exec') {
+						expect(statements).toHaveLength(1);
+						expect(
+							node.suffix.every((node) => node.type === 'Word'),
+						).toBe(true);
+					}
 				}
 				commands.push(words);
 			}
@@ -110,17 +142,64 @@ const assertCiInstallPolicy = (workflow) => {
 				),
 			).toBe(resolve());
 			for (const command of shellCommands(step.run)) {
+				if (command[1] === 'view') {
+					expect(command).toEqual([
+						'npm',
+						'view',
+						'$package_name@$package_version',
+						'version',
+					]);
+					continue;
+				}
+				expect(step['continue-on-error']).toBeUndefined();
+				expect(job['continue-on-error']).toBeUndefined();
+				expect(step.shell).toBeUndefined();
+				expect(job.defaults?.run?.shell).toBeUndefined();
+				expect(parsed.defaults?.run?.shell).toBeUndefined();
 				if (command[0] === 'rm') {
+					expect(step.if).toBeUndefined();
 					installed = false;
 					continue;
 				}
 				if (['run', 'publish', 'exec'].includes(command[1]))
 					expect(installed).toBe(true);
-				if (['run', 'publish'].includes(command[1])) {
+				if (command[1] === 'run') {
+					expect(reviewedRunCommands).toContainEqual(command);
+					expect(step.if).toBe(
+						name === 'test'
+							? matrixRunConditions[command[2]]
+							: undefined,
+					);
 					requiresInstall = true;
 					continue;
 				}
-				if (command[1] === 'view') continue;
+				if (command[1] === 'publish') {
+					if (command[2] === '--dry-run') {
+						expect(command).toEqual([
+							'npm',
+							'publish',
+							'--dry-run',
+							'--access',
+							'public',
+						]);
+						expect(step.if).toBe(dryRunPublishCondition);
+					} else {
+						expect(command).toEqual([
+							'npm',
+							'publish',
+							'--provenance',
+							'--access',
+							'public',
+						]);
+						expect([
+							publishCondition,
+							`(${publishCondition}) && steps.package-version.outputs.published != 'true'`,
+						]).toContain(step.if);
+					}
+					requiresInstall = true;
+					continue;
+				}
+				expect(step.if).toBeUndefined();
 				if (command[1] === 'exec') {
 					requiresInstall = true;
 					expect(command).toEqual([
@@ -133,12 +212,6 @@ const assertCiInstallPolicy = (workflow) => {
 					]);
 					continue;
 				}
-				expect(step.if).toBeUndefined();
-				expect(step['continue-on-error']).toBeUndefined();
-				expect(job['continue-on-error']).toBeUndefined();
-				expect(step.shell).toBeUndefined();
-				expect(job.defaults?.run?.shell).toBeUndefined();
-				expect(parsed.defaults?.run?.shell).toBeUndefined();
 				if (name === 'npm-12' && command[1] === 'install') {
 					expect(command).toEqual([
 						'npm',
@@ -350,6 +423,18 @@ it.each([
 	],
 	['Python evaluation', `python -c "import os; os.system('npm ci')"`, -1],
 	['unreviewed executable', 'unreviewed-workflow-command', -1],
+	['unreviewed npm task', 'npm run unreviewed-task', -1],
+	['unreviewed npm query', 'npm view example dist.tarball', -1],
+	['background consumer', 'npm run lint &', -1],
+	['piped consumer', 'npm run lint | cat', -1],
+	['conditional consumer', 'if printf ready; then npm run lint; fi', -1],
+	['ignored consumer failure', 'npm run lint || printf ignored', -1],
+	['piped local tool', 'npm exec --no -- marked README.md | cat', -1],
+	[
+		'prefixed metadata reader',
+		`NODE_OPTIONS='--import=data:text/javascript,console.log(1)' node -p "require('./package.json').version"`,
+		-1,
+	],
 	['shell control flow', 'if true; then npm ci; fi', -1],
 	['multiline install', 'echo preparing\nnpm ci', -1],
 	['chained install', 'echo preparing && npm ci', -1],
@@ -472,10 +557,13 @@ it.each(['job error tolerance', 'custom error-tolerant shell'])(
 );
 
 it.each([
-	'npm run pages:build',
-	'npm publish',
-	'npm exec --no -- marked README.md',
-])('requires dependencies before a consuming command: %s', (run) => {
+	['npm run pages:build', undefined],
+	[
+		'npm publish --dry-run --access public',
+		"github.event_name == 'workflow_dispatch' && github.event.inputs.publish_mode != 'publish'",
+	],
+	['npm exec --no -- marked README.md', undefined],
+])('requires dependencies before a consuming command: %s', (run, condition) => {
 	const workflow = parseYaml(
 		readFileSync('.github/workflows/pages.yml', 'utf8'),
 	);
@@ -485,7 +573,38 @@ it.each([
 	const install = job.steps.findIndex(
 		(step) => step.run === 'npm ci --ignore-scripts',
 	);
-	job.steps.splice(install, 0, { run });
+	const step = condition === undefined ? { run } : { run, if: condition };
+	job.steps.splice(install + 1, 0, step);
+	expect(() => assertCiInstallPolicy(stringify(workflow))).not.toThrow();
+	job.steps.splice(install + 1, 1);
+	job.steps.splice(install, 0, step);
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it.each([
+	['if', '${{ false }}'],
+	['continue-on-error', true],
+	['shell', 'bash {0}'],
+])('requires reviewed consumer execution settings: %s', (setting, value) => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
+	);
+	const step = workflow.jobs['npm-12'].steps.find(
+		(step) => step.run === 'npm run lint',
+	);
+	step[setting] = value;
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it('retains the dry-run flag in the manual publishing command', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/publish.yml', 'utf8'),
+	);
+	const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
+	const step = steps.find(
+		(step) => step.run === 'npm publish --dry-run --access public',
+	);
+	step.run = 'npm publish --access public';
 	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
 });
 
