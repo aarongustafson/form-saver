@@ -94,6 +94,15 @@ Other CI jobs, Pages builds, and npm publishing use `npm ci --ignore-scripts`
 so older npm versions cannot run dependency install scripts by ignoring
 the npm 12 policy.
 
+Workflow regressions accept a small set of reviewed commands, not arbitrary
+shell programs. When you add a command form, update its explicit contract and
+focused tests. These checks verify the authored workflows; they are not a
+general-purpose shell security analyzer. Keep dependency installs and commands
+that use them at the repository root, and pin npm again after changing Node.js.
+
+Publishing skips the automatic npm download cache and still installs the locked
+dependencies. CI keeps its existing cache settings.
+
 When dependencies change, run `npm install-scripts ls`.
 Review each script before allowing it with
 `npm install-scripts approve <package>` or denying it with
