@@ -112,6 +112,10 @@ interpolate Actions expressions into run blocks. Keep diagnostics output-only;
 `printf` accepts the reviewed `%s\n` format. Retain both required npm 12 runners
 without matrix exclusions, and keep both explicit dependency script denials.
 
+Keep manual publishing dry-run by default, and set up Node.js 26 before npm
+runs in the npm 12 job. Use a literal checkout-root working directory or
+`${{ github.workspace }}`, without parent traversal or other expressions.
+
 Publishing skips the automatic npm download cache and still installs the locked
 dependencies. CI keeps its existing cache settings.
 

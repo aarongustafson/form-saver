@@ -145,13 +145,22 @@ const assertCiInstallPolicy = (
 		'unrs-resolver': false,
 	});
 	const parsed = parseYaml(workflow);
+	const publishing = Boolean(
+		parsed.on?.push?.tags ||
+		parsed.on?.workflow_dispatch?.inputs?.publish_mode,
+	);
+	if (publishing)
+		expect(
+			parsed.on?.workflow_dispatch?.inputs?.publish_mode?.default,
+		).toBe('dry-run');
+	let hasProductionPublish = false;
 	for (const [name, job] of Object.entries(parsed.jobs)) {
+		let nodeReady = false;
 		let pinned = false;
 		let installed = false;
 		let hasInstall = false;
 		let tagChecked = false;
 		let versionChecked = false;
-		let hasProductionPublish = false;
 		let requiresInstall = job.steps.some((step) =>
 			step.uses?.startsWith('actions/setup-node@'),
 		);
@@ -169,6 +178,7 @@ const assertCiInstallPolicy = (
 					expect(step.with['node-version']).toBe('26.x');
 					expect(step.if).toBeUndefined();
 					expect(step['continue-on-error']).toBeUndefined();
+					nodeReady = true;
 				}
 			}
 			for (const entry of Object.entries({
@@ -197,15 +207,15 @@ const assertCiInstallPolicy = (
 				parsed.defaults?.run?.['working-directory'] ??
 				'.';
 			expect(typeof directory).toBe('string');
-			expect(
-				resolve(
-					directory.replace(
-						/^\$\{\{\s*github\.workspace\s*\}\}(?=\/|$)/,
-						'.',
-					),
-				),
-			).toBe(resolve());
+			const rootDirectory = directory.replace(
+				/^\$\{\{\s*github\.workspace\s*\}\}(?=\/|$)/,
+				'.',
+			);
+			expect(rootDirectory).not.toContain('${{');
+			expect(rootDirectory.split('/')).not.toContain('..');
+			expect(resolve(rootDirectory)).toBe(resolve());
 			for (const command of shellCommands(step.run)) {
+				if (name === 'npm-12') expect(nodeReady).toBe(true);
 				if (command[0] === 'tag-check') {
 					expect(step.if).toBe("github.event_name == 'push'");
 					tagChecked = true;
@@ -299,8 +309,9 @@ const assertCiInstallPolicy = (
 			}
 		}
 		if (requiresInstall || name === 'npm-12') expect(hasInstall).toBe(true);
-		if (name === 'publish') expect(hasProductionPublish).toBe(true);
+		if (name === 'npm-12') expect(nodeReady).toBe(true);
 	}
+	if (publishing) expect(hasProductionPublish).toBe(true);
 };
 
 it('runs CI for pull requests targeting any branch, including stacked PRs', () => {
@@ -929,3 +940,59 @@ it('rejects matrix exclusions that remove required npm 12 runners', () => {
 	workflow.jobs['npm-12'].strategy.matrix.exclude = [{ os: 'macos-latest' }];
 	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
 });
+
+it('keeps manual production publishing explicitly opt-in', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/publish.yml', 'utf8'),
+	);
+	workflow.on.workflow_dispatch.inputs.publish_mode.default = 'publish';
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it.each(['missing', 'after the first bootstrap'])(
+	'requires Node 26 setup before npm runs: %s',
+	(mode) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/ci.yml', 'utf8'),
+		);
+		const steps = workflow.jobs['npm-12'].steps;
+		const index = steps.findIndex((step) =>
+			step.uses?.startsWith('actions/setup-node@'),
+		);
+		const [setup] = steps.splice(index, 1);
+		if (mode !== 'missing') {
+			const bootstrap = steps.findIndex((step) =>
+				step.run?.startsWith('npm install -g '),
+			);
+			steps.splice(bootstrap + 1, 0, setup, { ...steps[bootstrap] });
+		}
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
+
+it('requires production publishing independently of its job name', () => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/publish.yml', 'utf8'),
+	);
+	const job = workflow.jobs.publish;
+	workflow.jobs.release = job;
+	delete workflow.jobs.publish;
+	expect(() => assertCiInstallPolicy(stringify(workflow))).not.toThrow();
+	job.steps = job.steps.filter(
+		(step) => !step.run?.startsWith('npm publish --provenance'),
+	);
+	expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+});
+
+it.each(['${{ runner.temp }}/..', 'intermediate/..'])(
+	'rejects noncanonical root directory spellings: %s',
+	(directory) => {
+		const workflow = parseYaml(
+			readFileSync('.github/workflows/ci.yml', 'utf8'),
+		);
+		workflow.jobs['npm-12'].steps.find((step) =>
+			step.run?.startsWith('npm ci '),
+		)['working-directory'] = directory;
+		expect(() => assertCiInstallPolicy(stringify(workflow))).toThrow();
+	},
+);
