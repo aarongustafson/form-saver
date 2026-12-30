@@ -84,12 +84,19 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 ### Dependency install scripts
 
-CI checks a clean install with npm 12 on Linux and macOS. It rejects
+CI checks a clean install with npm 12 on Linux, and on macOS ARM when requested
+through the manual workflow option. It rejects
 unreviewed dependency install scripts and disallows Git and remote URL
 dependencies. npm 12 requires Node.js 22.22.2, 24.15.0, or newer compatible
 releases; CI uses Node.js 26. The `packageManager` field records the tested
 npm version; it doesn't install that version for you. This development
 toolchain doesn't change the component's runtime requirements.
+
+macOS ARM checks run only when you select **Run the optional macOS ARM npm 12
+checks** under **Actions > CI > Run workflow**. The option is off by default.
+Opting in adds macOS alongside Linux, with the same strict install, lint, and
+unit checks. Failures still fail the run; an unrequested macOS check is not a
+passing result.
 
 Other CI jobs, Pages builds, and npm publishing use `npm ci --ignore-scripts`
 so older npm versions cannot run dependency install scripts by ignoring
@@ -109,8 +116,9 @@ also need an explicit reviewed contract.
 
 These checks cover action-step environments and diagnostic shells too. Do not
 interpolate Actions expressions into run blocks. Keep diagnostics output-only;
-`printf` accepts the reviewed `%s\n` format. Retain both required npm 12 runners
-without matrix exclusions, and keep both explicit dependency script denials.
+`printf` accepts the reviewed `%s\n` format. Retain the automatic Linux and
+opt-in macOS npm 12 runner selection without matrix exclusions, and keep both
+explicit dependency script denials.
 
 Keep manual publishing dry-run by default, and set up Node.js 26 before npm
 runs in the npm 12 job. Use a literal checkout-root working directory or
