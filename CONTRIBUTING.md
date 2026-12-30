@@ -123,6 +123,20 @@ Keep script approvals package-specific and command syntax portable to container
 Publishing skips the automatic npm download cache and still installs the locked
 dependencies. CI keeps its existing cache settings.
 
+The lint plugins have scoped dependency overrides until their upstream parser
+ranges include the security fixes. The HTML override selects
+`eslint-plugin-html` 8.2.1 or newer for ESLint 10 compatibility and
+`htmlparser2` 12 for patched `domutils`. The `eslint-plugin-lit-a11y` override
+replaces only `parse5` 7 with patched 8.1.1 or newer. Keep its version selector:
+the plugin's older tree adapters still need their unaffected parser majors.
+
+Both parser overrides are outside the plugins' declared ranges. Keep
+`test/lint-compatibility.test.js` passing when updating them, and remove each
+override once a compatible upstream release no longer needs it. The shared
+Open WC preset includes Lit template lint plugins, but the components don't
+use Lit at runtime. These dependencies and overrides affect development tooling
+only.
+
 When dependencies change, run `npm install-scripts ls`.
 Review each script before allowing it with
 `npm install-scripts approve <package>` or denying it with
