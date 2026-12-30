@@ -110,6 +110,13 @@ export async function buildPages({ cwd = root } = {}) {
 		await marked.parse(contents.get('README.md').toString('utf8'), {
 			renderer,
 			walkTokens(token) {
+				if (token.type === 'link' && token.href.startsWith('#')) {
+					token.href = new NodeURL(
+						token.href,
+						`https://github.com/${repository}/blob/main/README.md`,
+					).href;
+					return;
+				}
 				if (
 					token.type === 'link' &&
 					!/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(token.href)
