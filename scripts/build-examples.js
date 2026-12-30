@@ -584,19 +584,23 @@ ${behaviorImport ? `<script type="module">import { ${example.live.behavior.expor
 	outputs.set(
 		'demo/example-behaviors.js',
 		await pretty(
-			behaviors
-				.map(
-					(example, i) =>
-						`const root${i} = document.getElementById(${JSON.stringify(example.id)})?.querySelector(':scope > .code-demo-pair > .demo, :scope > .code-demo-pair > tabbed-interface[data-demo-tabs] > .demo');
+			behaviors.length
+				? [
+						'const mounts = [];',
+						...behaviors.map(
+							(example, i) =>
+								`const root${i} = document.getElementById(${JSON.stringify(example.id)})?.querySelector(':scope > .code-demo-pair > .demo, :scope > .code-demo-pair > tabbed-interface[data-demo-tabs] > .demo');
 if (root${i}) {
-	import(${JSON.stringify(example.behaviorPath)})
+	mounts.push(import(${JSON.stringify(example.behaviorPath)})
 		.then(({ ${example.live.behavior.export}: mount${i} }) => {
 			if (root${i}.isConnected) mount${i}(root${i});
 		})
-		.catch((error) => console.error('Example behavior could not load:', ${JSON.stringify(example.id)}, error));
+		.catch((error) => console.error('Example behavior could not load:', ${JSON.stringify(example.id)}, error)));
 }`,
-				)
-				.join('\n'),
+						),
+						'await Promise.all(mounts);',
+					].join('\n')
+				: '',
 			'babel',
 		),
 	);
