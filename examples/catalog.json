@@ -5,7 +5,7 @@
 		"package": "@aarongustafson/form-saver",
 		"tagName": "form-saver",
 		"registrationExport": "./define.js",
-		"version": "1.4.0"
+		"version": "1.5.0"
 	},
 	"styles": "form-saver {\n\tdisplay: block;\n}\n\n.draft-feedback {\n\tmargin: 0;\n}\n\n.draft-feedback:not(:empty) {\n\tbackground: Canvas;\n\tcolor: CanvasText;\n\tborder-inline-start: 3px solid currentColor;\n\tpadding-inline-start: 0.75rem;\n\tmargin-block: 1rem;\n}\n",
 	"publicFiles": [
@@ -301,8 +301,8 @@
 				{
 					"file": "esm/registration.html",
 					"language": "html",
-					"code": "<script type=\"module\">\n  import { mount } from '../examples/feedback.js';\n  mount(document);\n  import { FormSaverElement } from 'https://esm.sh/@aarongustafson/form-saver@1.4.0/form-saver.js?bundle&target=es2022';\n\n  if (!customElements.get('form-saver')) {\n    customElements.define('form-saver', FormSaverElement);\n  }\n</script>",
-					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;</mark>\n<mark>  import { mount } from '../examples/feedback.js';</mark>\n<mark>  mount(document);</mark>\n<mark>  import { FormSaverElement } from 'https://esm.sh/@aarongustafson/form-saver@1.4.0/form-saver.js?bundle&amp;target=es2022';</mark>\n\n<mark>  if (!customElements.get('form-saver')) {</mark>\n<mark>    customElements.define('form-saver', FormSaverElement);</mark>\n<mark>  }</mark>\n<mark>&lt;/script&gt;</mark>"
+					"code": "<script type=\"module\">\n  import { mount } from '../examples/feedback.js';\n  mount(document);\n  import { FormSaverElement } from 'https://esm.sh/@aarongustafson/form-saver@1.5.0/form-saver.js?bundle&target=es2022';\n\n  if (!customElements.get('form-saver')) {\n    customElements.define('form-saver', FormSaverElement);\n  }\n</script>",
+					"marked": "<mark>&lt;script type=&quot;module&quot;&gt;</mark>\n<mark>  import { mount } from '../examples/feedback.js';</mark>\n<mark>  mount(document);</mark>\n<mark>  import { FormSaverElement } from 'https://esm.sh/@aarongustafson/form-saver@1.5.0/form-saver.js?bundle&amp;target=es2022';</mark>\n\n<mark>  if (!customElements.get('form-saver')) {</mark>\n<mark>    customElements.define('form-saver', FormSaverElement);</mark>\n<mark>  }</mark>\n<mark>&lt;/script&gt;</mark>"
 				},
 				{
 					"file": "esm-class-import/example.html",
