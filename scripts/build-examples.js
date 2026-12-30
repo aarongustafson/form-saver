@@ -314,6 +314,15 @@ export async function buildExamples({
 				) {
 					throw new Error(`Invalid behavior export in ${file}.`);
 				}
+				if (
+					metadata.live.footer !== undefined &&
+					(!documentContext ||
+						typeof metadata.live.footer !== 'string' ||
+						!metadata.live.footer.trim())
+				)
+					throw new Error(
+						`Document footer content requires a nonempty live.footer path and document context: ${file}`,
+					);
 				const localRead = (name) =>
 					read(
 						packageRelativePath(
@@ -364,6 +373,13 @@ export async function buildExamples({
 											),
 										}
 									: {}),
+								...(metadata.live.footer !== undefined
+									? {
+											footer: await localRead(
+												metadata.live.footer,
+											),
+										}
+									: {}),
 							}
 						: {}),
 					html: await localRead(metadata.live.html),
@@ -391,29 +407,38 @@ export async function buildExamples({
 	const pretty = (contents, parser) =>
 		format(contents, { ...options, parser });
 	const outputs = new Map();
-	const shell = await read('page.html');
-	const htmlRoot =
-		/<html\b(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(shell)?.[0] ?? '';
-	const rootAttribute = (name, fallback = '') => {
-		const match = new RegExp(
-			`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
-			'i',
-		).exec(htmlRoot);
-		return (
-			match?.[1] ??
-			match?.[2] ??
-			match?.[3] ??
-			fallback
-		).toLowerCase();
-	};
-	const pageLang = rootAttribute('lang');
-	const pageDir = rootAttribute('dir', 'ltr');
+	const defaultShell = await read('page.html');
 	const navigationLabels = {
 		'demo/index.html': 'All examples',
 		'demo/esm.html': 'esm.sh example',
 		'demo/unpkg.html': 'unpkg example',
 	};
 	for (const page of index.pages) {
+		if (
+			page.shell !== undefined &&
+			(typeof page.shell !== 'string' || !page.shell.trim())
+		)
+			throw new Error(
+				'Page shell must be a nonempty authored file path.',
+			);
+		const shell =
+			page.shell === undefined ? defaultShell : await read(page.shell);
+		const htmlRoot =
+			/<html\b(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(shell)?.[0] ?? '';
+		const rootAttribute = (name, fallback = '') => {
+			const match = new RegExp(
+				`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
+				'i',
+			).exec(htmlRoot);
+			return (
+				match?.[1] ??
+				match?.[2] ??
+				match?.[3] ??
+				fallback
+			).toLowerCase();
+		};
+		const pageLang = rootAttribute('lang');
+		const pageDir = rootAttribute('dir', 'ltr');
 		if (!isDemoPagePath(page.output))
 			throw new Error(`Unsupported demo output: ${page.output}`);
 		if (outputs.has(page.output))
@@ -431,6 +456,11 @@ export async function buildExamples({
 				example.lang.toLowerCase() === pageLang
 					? ''
 					: ` lang="${escapeHTML(example.lang)}"`;
+			const codeLang =
+				example.lang.toLowerCase() === 'en'
+					? ''
+					: ` lang="${escapeHTML(example.lang)}"`;
+			const controlLang = pageLang === 'en' ? '' : ' lang="en"';
 			const dir =
 				example.dir.toLowerCase() === pageDir
 					? ''
@@ -457,8 +487,8 @@ export async function buildExamples({
 <h${level}>${escapeHTML(example.title)}</h${level}>
 ${example.description}
 <div class="code-demo-pair">${codeLiveTabs ? `<tabbed-interface data-demo-tabs presentation="linear">\n<h${level + 1} data-demo-tab="code" hidden>Code</h${level + 1}>` : ''}
-<micro-lighter class="code-panel" language="html" controls="copy" data-label="HTML">
-<pre tabindex="0" aria-label="${escapeHTML(example.labels.code)}"${lang} data-language="html"><code>${code}</code></pre>
+<micro-lighter class="code-panel" language="html" controls="copy" data-label="HTML"${controlLang}>
+<pre tabindex="0" aria-label="${escapeHTML(example.labels.code)}"${codeLang} data-language="html"><code>${code}</code></pre>
 </micro-lighter>
 ${codeLiveTabs ? `<h${level + 1} data-demo-tab="live" hidden>Live example</h${level + 1}>` : ''}
 <div class="demo" data-demo-label="${escapeHTML(example.labels.live)}"${lang}${dir}>${live}</div>
@@ -542,7 +572,7 @@ ${codeLiveTabs ? '</tabbed-interface>' : ''}</div></section>`;
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHTML(example.frame.title)}</title>
 ${example.head ? `${example.head}\n` : ''}<style>${commonStyles}\n${example.styles}</style></head>
-<body data-demo-page="embedded"><main>${example.html}</main>
+<body data-demo-page="embedded"><main>${example.html}</main>${example.footer ? `\n${example.footer}` : ''}
 ${example.registration}
 ${behaviorImport ? `<script type="module">import { ${example.live.behavior.export} } from ${JSON.stringify(behaviorImport)};\n${example.live.behavior.export}(document.body);</script>` : ''}
 </body></html>`,
@@ -554,19 +584,23 @@ ${behaviorImport ? `<script type="module">import { ${example.live.behavior.expor
 	outputs.set(
 		'demo/example-behaviors.js',
 		await pretty(
-			behaviors
-				.map(
-					(example, i) =>
-						`const root${i} = document.getElementById(${JSON.stringify(example.id)})?.querySelector(':scope > .code-demo-pair > .demo, :scope > .code-demo-pair > tabbed-interface[data-demo-tabs] > .demo');
+			behaviors.length
+				? [
+						'const mounts = [];',
+						...behaviors.map(
+							(example, i) =>
+								`const root${i} = document.getElementById(${JSON.stringify(example.id)})?.querySelector(':scope > .code-demo-pair > .demo, :scope > .code-demo-pair > tabbed-interface[data-demo-tabs] > .demo');
 if (root${i}) {
-	import(${JSON.stringify(example.behaviorPath)})
+	mounts.push(import(${JSON.stringify(example.behaviorPath)})
 		.then(({ ${example.live.behavior.export}: mount${i} }) => {
 			if (root${i}.isConnected) mount${i}(root${i});
 		})
-		.catch((error) => console.error('Example behavior could not load:', ${JSON.stringify(example.id)}, error));
+		.catch((error) => console.error('Example behavior could not load:', ${JSON.stringify(example.id)}, error)));
 }`,
-				)
-				.join('\n'),
+						),
+						'await Promise.all(mounts);',
+					].join('\n')
+				: '',
 			'babel',
 		),
 	);
