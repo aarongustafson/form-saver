@@ -16,6 +16,17 @@ const strictNpmInstall = [
 	'--allow-git=none',
 	'--allow-remote=none',
 ];
+const npmRunnerSelection = `\${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.run_macos && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}`;
+const assertNpmRunnerSelection = (workflow) => {
+	expect(workflow.on.workflow_dispatch.inputs.run_macos).toMatchObject({
+		type: 'boolean',
+		default: false,
+	});
+	const job = workflow.jobs['npm-12'];
+	expect(job.strategy.matrix).toEqual({ os: npmRunnerSelection });
+	expect(job['runs-on']).toBe('${{ matrix.os }}');
+	expect(job['continue-on-error']).toBeUndefined();
+};
 const reviewedRunCommands = [
 	['npm', 'run', 'lint'],
 	['npm', 'run', 'test:run'],
@@ -192,10 +203,7 @@ const assertCiInstallPolicy = (
 			step.uses?.startsWith('actions/setup-node@'),
 		);
 		if (name === 'npm-12') {
-			expect(job.strategy.matrix).toEqual({
-				os: ['ubuntu-latest', 'macos-latest'],
-			});
-			expect(job['runs-on']).toBe('${{ matrix.os }}');
+			assertNpmRunnerSelection(parsed);
 		}
 		for (const step of job.steps) {
 			if (step.uses?.startsWith('actions/setup-node@')) {
@@ -458,7 +466,7 @@ it('checks a clean npm 12 install with unreviewed scripts rejected', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 	const job = parseYaml(workflow).jobs['npm-12'];
 	expect(job, 'A separate npm 12 job is required.').toBeDefined();
-	expect(job.strategy.matrix.os).toEqual(['ubuntu-latest', 'macos-latest']);
+	assertNpmRunnerSelection(parseYaml(workflow));
 	expect(job['runs-on']).toBe('${{ matrix.os }}');
 	const node = job.steps.find((step) =>
 		step.uses?.startsWith('actions/setup-node@'),
@@ -479,6 +487,39 @@ it('checks a clean npm 12 install with unreviewed scripts rejected', () => {
 	expect(commands).toContainEqual(['npm', 'run', 'lint']);
 	expect(commands).toContainEqual(['npm', 'run', 'test:run']);
 	assertCiInstallPolicy(workflow);
+});
+
+it('keeps Linux npm 12 automatic and macOS explicitly opt-in for manual runs', () => {
+	assertNpmRunnerSelection(
+		parseYaml(readFileSync('.github/workflows/ci.yml', 'utf8')),
+	);
+});
+
+it.each([
+	'default enabled',
+	'untyped input',
+	'automatic macOS',
+	'ignored failures',
+])('rejects optional macOS policy regressions: %s', (mode) => {
+	const workflow = parseYaml(
+		readFileSync('.github/workflows/ci.yml', 'utf8'),
+	);
+	workflow.on.workflow_dispatch = {
+		inputs: { run_macos: { type: 'boolean', default: false } },
+	};
+	workflow.jobs['npm-12'].strategy.matrix = { os: npmRunnerSelection };
+	if (mode === 'default enabled')
+		workflow.on.workflow_dispatch.inputs.run_macos.default = true;
+	if (mode === 'untyped input')
+		delete workflow.on.workflow_dispatch.inputs.run_macos.type;
+	if (mode === 'automatic macOS')
+		workflow.jobs['npm-12'].strategy.matrix.os = [
+			'ubuntu-latest',
+			'macos-latest',
+		];
+	if (mode === 'ignored failures')
+		workflow.jobs['npm-12']['continue-on-error'] = true;
+	expect(() => assertNpmRunnerSelection(workflow)).toThrow();
 });
 
 it('enforces the install policy in CI, Pages, and publishing workflows', () => {
@@ -973,7 +1014,7 @@ it.each(['fsevents', 'unrs-resolver'])(
 	},
 );
 
-it('rejects matrix exclusions that remove required npm 12 runners', () => {
+it('rejects matrix exclusions that bypass npm 12 runner selection', () => {
 	const workflow = parseYaml(
 		readFileSync('.github/workflows/ci.yml', 'utf8'),
 	);
